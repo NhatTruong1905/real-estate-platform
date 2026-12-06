@@ -1,4 +1,4 @@
-package com.ndnt.services;
+package com.ndnt.services.customer;
 
 import com.ndnt.model.dto.ChatMessageDTO;
 import com.ndnt.model.dto.InteractionDTO;
@@ -20,6 +20,10 @@ public interface InteractionService {
     List<InteractionDTO> getInteractionOfSender(Integer propertyId, Integer senderId);
 
     List<InteractionDTO> getInteractionsOfReiver(Integer receiverId);
+
+    default List<InteractionDTO> getInteractionsOfReceiver(Integer receiverId) {
+        return getInteractionsOfReiver(receiverId);
+    }
 
     void saveMessage(ChatMessageDTO chatMessageDTO);
 

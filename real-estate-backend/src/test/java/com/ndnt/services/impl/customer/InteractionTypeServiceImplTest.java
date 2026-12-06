@@ -1,4 +1,4 @@
-package com.ndnt.services.impl;
+package com.ndnt.services.impl.customer;
 
 import com.ndnt.controlleradvices.exceptions.DuplicateCodeException;
 import com.ndnt.converter.InteractionTypeConverter;

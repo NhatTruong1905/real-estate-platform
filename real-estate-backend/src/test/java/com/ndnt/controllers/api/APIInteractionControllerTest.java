@@ -1,15 +1,19 @@
 package com.ndnt.controllers.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ndnt.controllers.api.customer.PropertyInquiryApiController;
+import com.ndnt.controllers.api.customer.SellerCustomerApiController;
 import com.ndnt.model.dto.InteractionDTO;
 import com.ndnt.model.dto.UserDTO;
-import com.ndnt.services.InteractionService;
-import com.ndnt.services.UserService;
+import com.ndnt.services.customer.InteractionService;
+import com.ndnt.services.customer.InteractionTypeService;
+import com.ndnt.services.user.UserService;
+import com.ndnt.services.customer.PropertyInquiryService;
+import com.ndnt.services.customer.SellerCustomerService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -35,14 +39,28 @@ public class APIInteractionControllerTest {
     private InteractionService interactionService;
 
     @Mock
-    private UserService userService;
+    private InteractionTypeService interactionTypeService;
 
-    @InjectMocks
-    private APIInteractionController apiInteractionController;
+    @Mock
+    private SellerCustomerService sellerCustomerService;
+
+    @Mock
+    private PropertyInquiryService propertyInquiryService;
+
+    @Mock
+    private UserService userService;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(apiInteractionController).build();
+        SellerCustomerApiController sellerCustomerController = new SellerCustomerApiController(
+                sellerCustomerService, interactionService, userService);
+        PropertyInquiryApiController propertyInquiryController = new PropertyInquiryApiController(
+                propertyInquiryService, interactionService, interactionTypeService, userService);
+        mockMvc = MockMvcBuilders.standaloneSetup(sellerCustomerController, propertyInquiryController)
+                .setControllerAdvice(
+                        new com.ndnt.controlleradvices.InvalidDataExceptionHandler(),
+                        new com.ndnt.controlleradvices.PropertyProblemHandler())
+                .build();
         objectMapper = new ObjectMapper();
     }
 

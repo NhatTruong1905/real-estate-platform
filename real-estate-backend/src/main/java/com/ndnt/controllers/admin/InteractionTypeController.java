@@ -2,7 +2,7 @@ package com.ndnt.controllers.admin;
 
 import com.ndnt.model.dto.InteractionTypeDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
-import com.ndnt.services.InteractionTypeService;
+import com.ndnt.services.customer.InteractionTypeService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;

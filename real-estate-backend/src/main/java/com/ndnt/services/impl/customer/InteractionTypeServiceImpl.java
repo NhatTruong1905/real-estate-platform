@@ -1,4 +1,4 @@
-package com.ndnt.services.impl;
+package com.ndnt.services.impl.customer;
 
 import com.ndnt.controlleradvices.exceptions.DuplicateCodeException;
 import com.ndnt.converter.InteractionTypeConverter;
@@ -6,7 +6,7 @@ import com.ndnt.model.dto.InteractionTypeDTO;
 import com.ndnt.model.entity.InteractionEntity;
 import com.ndnt.model.entity.InteractionTypeEntity;
 import com.ndnt.repositories.InteractionTypeRepository;
-import com.ndnt.services.InteractionTypeService;
+import com.ndnt.services.customer.InteractionTypeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 

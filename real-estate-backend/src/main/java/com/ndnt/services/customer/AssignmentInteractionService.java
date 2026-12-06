@@ -1,4 +1,4 @@
-package com.ndnt.services;
+package com.ndnt.services.customer;
 
 import com.ndnt.model.dto.AssignmentDTO;
 

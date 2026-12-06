@@ -1,4 +1,4 @@
-package com.ndnt.services.impl;
+package com.ndnt.services.impl.customer;
 
 import com.ndnt.converter.InteractionConverter;
 import com.ndnt.model.dto.InteractionDTO;
