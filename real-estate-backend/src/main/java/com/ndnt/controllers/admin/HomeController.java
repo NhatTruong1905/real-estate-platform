@@ -1,6 +1,6 @@
 package com.ndnt.controllers.admin;
 
-import com.ndnt.services.DashboardService;
+import com.ndnt.services.dashboard.DashboardService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
