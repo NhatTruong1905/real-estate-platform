@@ -7,6 +7,7 @@
 
 | Nghiệp vụ | Trạng thái Mobile | Tóm tắt & Tài liệu chi tiết |
 | --- | --- | --- |
+| Quản lý khách hàng & Liên hệ (Backend API v2) | `⏳ Chờ Mobile` | Backend đã tách gói `controllers/api/customer` & `chat`, mở API gom nhóm sẵn khách hàng của chủ tin (`GET /api/secure/seller/customers`) và gửi liên hệ an toàn (`POST /api/secure/properties/{propertyId}/inquiries`); giữ nguyên các endpoint `/interactions*` cũ để Flutter chưa gãy. Xem mục [Quản lý khách hàng & Liên hệ](#quản-lý-khách-hàng--liên-hệ). |
 | Chatbot AI | `⏳ Chờ Mobile` | Web đã chuyển sang SSE v2, hiển thị thẻ tin và hỗ trợ tham chiếu tin. Flutter còn chờ chuyển hợp đồng API. [Bàn giao chatbot cho Flutter](CHATBOT_MOBILE_HANDOFF.md) |
 | Gửi lại tin bị từ chối | `⏳ Chờ Mobile` | Đã triển khai backend và web (`Lưu chỉnh sửa` tách với `Gửi lại để xét duyệt`). Xem mục [Gửi lại tin bị từ chối](#gửi-lại-tin-bị-từ-chối) bên dưới. |
 | Chi tiết tin của tôi | `⏳ Chờ Mobile` | Web mở chi tiết riêng cho chủ tin (`/seller/properties/{id}`) qua `GET /api/secure/properties/{id}/mine`. Xem mục [Chi tiết tin của tôi](#chi-tiết-tin-của-tôi). |
@@ -15,6 +16,31 @@
 | Điều hướng form duyệt Admin | `➖ Chỉ Web / Admin` | Nút **Lưu bài đăng** ở trang quản trị SSR đưa về `/admin/properties-list` khi thành công, giữ form khi lỗi `409`. Không ảnh hưởng Flutter. |
 
 Danh sách **Tin đăng của tôi** từ `GET /api/secure/properties` trả tin theo thời gian chỉnh sửa mới nhất trước, cả khi có và không có phân trang. Tin chưa chỉnh sửa dùng ngày đăng. Nếu trùng thời điểm, ID lớn hơn đứng trước. API công khai `GET /api/properties` dùng cho trang chủ trả tin đã công khai theo ID giảm dần. Flutter có thể giữ thứ tự trả về từ hai API, kể cả khi ghép các trang.
+
+## Quản lý khách hàng & Liên hệ
+
+- **Cập nhật**: 06/12/2026 — **Trạng thái Mobile**: `⏳ Chờ Mobile`
+- **Phạm vi**: Tái cấu trúc `real-estate-backend/src/main/java/com/ndnt/controllers/api/` và `services/` theo 5 gói nghiệp vụ (`auth`, `property`, `customer`, `chat`, `user`), giữ nguyên toàn bộ `model/`.
+- **Hành vi & Quy tắc nghiệp vụ**:
+  - **Chủ tin (Seller)**: Lấy danh sách khách hàng tiềm năng đã được Backend gom nhóm sẵn theo cặp `(customerId, propertyId)` (không còn phải tự gom nhóm mảng `InteractionDTO` thô ở client và triệt tiêu lỗi N+1 SQL nhờ `JOIN FETCH`). Kiểm tra chặt quyền sở hữu bài đăng khi đánh dấu hoàn tất hỗ trợ (`403` nếu không phải chủ tin, `404` nếu tin không tồn tại).
+  - **Khách mua (Buyer)**: Khi gửi liên hệ/hẹn xem nhà theo bài đăng, Backend tự xác định `senderId` từ JWT `Principal` và `receiverId` từ chủ sở hữu thật của `propertyId` (chặn giả mạo ID và chặn tự gửi liên hệ cho tin của chính mình với lỗi `400`).
+  - **Tương thích ngược**: Các endpoint cũ (`/api/secure/interactions-receiver`, `/api/secure/interactions`, `/api/secure/interactions/property/{propertyId}`, `/api/secure/interactions/completed`, `/api/interaction-types`) vẫn được giữ nguyên hành vi để app Flutter hiện tại chạy bình thường trong thời gian chờ refactor Mobile.
+- **Hợp đồng API mới**:
+  - `GET /api/secure/seller/customers?propertyId=&status=&keyword=&page=1&limit=20` (JWT): trả `ResponseDTO.data` gồm `{ content: SellerCustomerSummary[], currentPage, totalItems, totalPages }`.
+  - `GET /api/secure/seller/customers/{customerId}/activities?propertyId=` (JWT): trả lịch sử tương tác chi tiết của khách hàng đó trên tin của chủ nhà.
+  - `POST /api/secure/seller/customers/completed` (JWT): đánh dấu hoàn tất xem nhà/tư vấn có kiểm tra chủ sở hữu tin.
+  - `POST /api/secure/properties/{propertyId}/inquiries` (JWT, body `{ interactionTypeCode, interactionTypeId, message }`): khách mua tạo liên hệ/hẹn xem an toàn.
+  - `GET /api/secure/chat/conversations` & `GET /api/secure/chat/properties/{propertyId}/messages?partnerId=` (JWT): đọc danh sách hội thoại và lịch sử tin nhắn chat qua REST.
+- **Tệp tham chiếu**:
+  - Backend Controllers: [SellerCustomerApiController.java](../../real-estate-backend/src/main/java/com/ndnt/controllers/api/customer/SellerCustomerApiController.java), [PropertyInquiryApiController.java](../../real-estate-backend/src/main/java/com/ndnt/controllers/api/customer/PropertyInquiryApiController.java), [ChatHistoryApiController.java](../../real-estate-backend/src/main/java/com/ndnt/controllers/api/chat/ChatHistoryApiController.java).
+  - Backend Services (Interfaces & Impls): [SellerCustomerService.java](../../real-estate-backend/src/main/java/com/ndnt/services/customer/SellerCustomerService.java) ([Impl](../../real-estate-backend/src/main/java/com/ndnt/services/impl/customer/SellerCustomerServiceImpl.java)), [PropertyInquiryService.java](../../real-estate-backend/src/main/java/com/ndnt/services/customer/PropertyInquiryService.java) ([Impl](../../real-estate-backend/src/main/java/com/ndnt/services/impl/customer/PropertyInquiryServiceImpl.java)), [ChatMessagingService.java](../../real-estate-backend/src/main/java/com/ndnt/services/chat/ChatMessagingService.java) ([Impl](../../real-estate-backend/src/main/java/com/ndnt/services/impl/chat/ChatMessagingServiceImpl.java)).
+  - Centralized Exceptions & Handlers: [AuthExceptionHandler.java](../../real-estate-backend/src/main/java/com/ndnt/controlleradvices/AuthExceptionHandler.java), [InvalidDataExceptionHandler.java](../../real-estate-backend/src/main/java/com/ndnt/controlleradvices/InvalidDataExceptionHandler.java), `controlleradvices/exceptions/*`.
+- **Việc cần thực hiện ở Flutter (`real_estate_frontend-mobile` — giai đoạn sau)**:
+  - Thay `APIInteractionMixin.dart` và vòng lặp gom nhóm thủ công trong `lib/screens/seller/SellerCustomers.dart` bằng `CustomerRepository` gọi thẳng `GET /api/secure/seller/customers` và `POST /api/secure/properties/{propertyId}/inquiries` qua `ApiClient`.
+  - Chuyển phần đồng bộ lịch sử chat trong `lib/services/chat/chat_interaction_sync.dart` sang `GET /api/secure/chat/conversations` và `/messages`.
+- **Kết quả kiểm tra**:
+  - Đã kiểm tra: Toàn bộ test suite Backend (`mvn test`) đạt **294/294 tests pass (0 failures, 0 errors)**; thư mục `model/` không có bất kỳ thay đổi nào.
+  - Chưa kiểm tra: Tích hợp giao diện Quản lý khách hàng trên `real_estate_frontend-web` (sẽ thực hiện khi dựng màn hình Seller Customers trên Web).
 
 ## Liên hệ hỗ trợ
 

@@ -1,12 +1,15 @@
 package com.ndnt.controllers.api;
 
+import com.ndnt.controllers.api.customer.PropertyInquiryApiController;
 import com.ndnt.model.dto.InteractionTypeDTO;
-import com.ndnt.services.InteractionTypeService;
+import com.ndnt.services.customer.InteractionService;
+import com.ndnt.services.customer.InteractionTypeService;
+import com.ndnt.services.user.UserService;
+import com.ndnt.services.customer.PropertyInquiryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,14 +29,21 @@ public class APIInteractionTypeControllerTest {
     private MockMvc mockMvc;
 
     @Mock
+    private PropertyInquiryService propertyInquiryService;
+    @Mock
+    private InteractionService interactionService;
+    @Mock
     private InteractionTypeService interactionTypeService;
-
-    @InjectMocks
-    private APIInteractionTypeController apiInteractionTypeController;
+    @Mock
+    private UserService userService;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(apiInteractionTypeController).build();
+        PropertyInquiryApiController controller = new PropertyInquiryApiController(
+                propertyInquiryService, interactionService, interactionTypeService, userService);
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new com.ndnt.controlleradvices.InvalidDataExceptionHandler())
+                .build();
     }
 
     @Test

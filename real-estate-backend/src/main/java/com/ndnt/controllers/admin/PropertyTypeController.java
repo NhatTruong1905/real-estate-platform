@@ -2,7 +2,7 @@ package com.ndnt.controllers.admin;
 
 import com.ndnt.model.dto.PropertyTypeDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
-import com.ndnt.services.PropertyTypeService;
+import com.ndnt.services.catalog.PropertyTypeService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;

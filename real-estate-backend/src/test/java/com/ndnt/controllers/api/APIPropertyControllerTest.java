@@ -1,18 +1,23 @@
 package com.ndnt.controllers.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ndnt.controllers.api.property.FavoritePropertyApiController;
+import com.ndnt.controllers.api.property.PublicPropertyApiController;
+import com.ndnt.controllers.api.property.SellerPropertyApiController;
 import com.ndnt.model.dto.FavoritePropertyDTO;
 import com.ndnt.model.dto.PropertyDTO;
 import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.request.PropertyRequestDTO;
-import com.ndnt.services.FavoritePropertyService;
-import com.ndnt.services.PropertyService;
-import com.ndnt.services.UserService;
+import com.ndnt.services.property.FavoritePropertyService;
+import com.ndnt.services.catalog.PropertyCategoryService;
+import com.ndnt.services.property.PropertyService;
+import com.ndnt.services.catalog.PropertyTypeService;
+import com.ndnt.services.user.UserService;
+import com.ndnt.services.catalog.WardService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
@@ -47,12 +52,28 @@ public class APIPropertyControllerTest {
     @Mock
     private UserService userService;
 
-    @InjectMocks
-    private APIPropertyController apiPropertyController;
+    @Mock
+    private PropertyTypeService propertyTypeService;
+
+    @Mock
+    private PropertyCategoryService propertyCategoryService;
+
+    @Mock
+    private WardService wardService;
 
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(apiPropertyController).build();
+        PublicPropertyApiController publicController = new PublicPropertyApiController(propertyService);
+        SellerPropertyApiController sellerController = new SellerPropertyApiController(
+                propertyService, userService, propertyTypeService, propertyCategoryService, wardService);
+        FavoritePropertyApiController favoriteController = new FavoritePropertyApiController(
+                propertyService, favoritePropertyService, userService);
+        mockMvc = MockMvcBuilders.standaloneSetup(publicController, sellerController, favoriteController)
+                .setControllerAdvice(
+                        new com.ndnt.controlleradvices.InvalidDataExceptionHandler(),
+                        new com.ndnt.controlleradvices.PropertyProblemHandler(),
+                        new com.ndnt.controlleradvices.StorageProblemHandler())
+                .build();
         objectMapper = new ObjectMapper();
     }
 

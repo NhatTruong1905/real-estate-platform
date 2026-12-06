@@ -1,13 +1,15 @@
 package com.ndnt.controllers.api;
 
+import com.ndnt.controlleradvices.InvalidDataExceptionHandler;
+import com.ndnt.controllers.api.user.UserProfileApiController;
 import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.ProfileUpdateDTO;
-import com.ndnt.services.UserService;
+import com.ndnt.services.impl.user.UserProfileServiceImpl;
+import com.ndnt.services.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.web.servlet.MockMvc;
@@ -30,12 +32,12 @@ public class APIUserControllerTest {
     @Mock
     private UserService userService;
 
-    @InjectMocks
-    private APIUserController apiUserController;
-
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(apiUserController).build();
+        UserProfileApiController apiUserController = new UserProfileApiController(new UserProfileServiceImpl(userService));
+        mockMvc = MockMvcBuilders.standaloneSetup(apiUserController)
+                .setControllerAdvice(new InvalidDataExceptionHandler())
+                .build();
     }
 
     @Test
