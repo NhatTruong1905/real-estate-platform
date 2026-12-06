@@ -1,4 +1,4 @@
-package com.ndnt.services;
+package com.ndnt.services.auth;
 
 public interface OtpService {
     String generateOtp(String key, String targetEmail);

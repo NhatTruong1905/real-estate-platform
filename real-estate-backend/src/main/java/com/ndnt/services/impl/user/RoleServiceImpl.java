@@ -1,11 +1,11 @@
-package com.ndnt.services.impl;
+package com.ndnt.services.impl.user;
 
 import com.ndnt.controlleradvices.exceptions.DuplicateCodeException;
 import com.ndnt.converter.RoleConverter;
 import com.ndnt.model.dto.RoleDTO;
 import com.ndnt.model.entity.RoleEntity;
 import com.ndnt.repositories.RoleRepository;
-import com.ndnt.services.RoleService;
+import com.ndnt.services.user.RoleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;

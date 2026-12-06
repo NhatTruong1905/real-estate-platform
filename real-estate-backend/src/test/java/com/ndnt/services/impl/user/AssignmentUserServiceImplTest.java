@@ -1,4 +1,4 @@
-package com.ndnt.services.impl;
+package com.ndnt.services.impl.user;
 
 import com.ndnt.model.dto.AssignmentDTO;
 import com.ndnt.model.entity.AssignmentUserEntity;

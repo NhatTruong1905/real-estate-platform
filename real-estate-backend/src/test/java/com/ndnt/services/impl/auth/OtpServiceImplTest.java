@@ -1,4 +1,4 @@
-package com.ndnt.services.impl;
+package com.ndnt.services.impl.auth;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

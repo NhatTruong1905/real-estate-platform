@@ -1,6 +1,6 @@
-package com.ndnt.services.impl;
+package com.ndnt.services.impl.auth;
 
-import com.ndnt.services.OtpService;
+import com.ndnt.services.auth.OtpService;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;

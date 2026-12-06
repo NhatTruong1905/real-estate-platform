@@ -1,4 +1,4 @@
-package com.ndnt.services;
+package com.ndnt.services.user;
 
 import com.ndnt.model.dto.RoleDTO;
 

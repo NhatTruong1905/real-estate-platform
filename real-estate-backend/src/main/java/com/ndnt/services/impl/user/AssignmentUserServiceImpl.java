@@ -1,11 +1,11 @@
-package com.ndnt.services.impl;
+package com.ndnt.services.impl.user;
 
 import com.ndnt.model.dto.AssignmentDTO;
 import com.ndnt.model.entity.AssignmentUserEntity;
 import com.ndnt.model.entity.UserEntity;
 import com.ndnt.repositories.AssignmentUserRepository;
 import com.ndnt.repositories.UserRepository;
-import com.ndnt.services.AssignmentUserService;
+import com.ndnt.services.user.AssignmentUserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
