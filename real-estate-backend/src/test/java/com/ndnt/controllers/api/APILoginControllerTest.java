@@ -1,21 +1,22 @@
 package com.ndnt.controllers.api;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ndnt.controllers.api.auth.AuthApiController;
+import com.ndnt.controllers.api.auth.PasswordResetApiController;
 import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.UserInfoDTO;
 import com.ndnt.model.dto.request.ForgotPasswordRequest;
 import com.ndnt.model.dto.request.ResetPasswordRequest;
 import com.ndnt.model.dto.request.VerifyOtpRequest;
 import com.ndnt.model.entity.UserEntity;
-import com.ndnt.services.EmailService;
-import com.ndnt.services.OtpService;
-import com.ndnt.services.UserService;
+import com.ndnt.services.mail.EmailService;
+import com.ndnt.services.auth.OtpService;
+import com.ndnt.services.user.UserService;
 import com.ndnt.utils.JwtUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.MediaType;
@@ -47,12 +48,17 @@ public class APILoginControllerTest {
     @Mock
     private OtpService otpService;
 
-    @InjectMocks
-    private APILoginController apiLoginController;
-
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(apiLoginController).build();
+        AuthApiController authController = new AuthApiController(userService, jwtUtils);
+        PasswordResetApiController passwordResetController = new PasswordResetApiController(
+                userService, emailService, otpService);
+        mockMvc = MockMvcBuilders.standaloneSetup(authController, passwordResetController)
+                .setControllerAdvice(
+                        new com.ndnt.controlleradvices.AuthExceptionHandler(),
+                        new com.ndnt.controlleradvices.DuplicateDataExceptionHandler(),
+                        new com.ndnt.controlleradvices.InvalidDataExceptionHandler())
+                .build();
         objectMapper = new ObjectMapper();
     }
 

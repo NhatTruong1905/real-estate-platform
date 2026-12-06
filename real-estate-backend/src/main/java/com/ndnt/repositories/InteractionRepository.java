@@ -19,6 +19,38 @@ public interface InteractionRepository extends JpaRepository<InteractionEntity, 
 
     List<InteractionEntity> findByProperty_IdAndSender_IdAndReceiver_IdAndInteractionType_Id(Integer propertyId, Integer senderId, Integer receiverId, Integer interactionTypeId);
 
+    @Query("SELECT i FROM InteractionEntity i " +
+            "JOIN FETCH i.property p " +
+            "JOIN FETCH p.user owner " +
+            "JOIN FETCH i.sender s " +
+            "JOIN FETCH i.receiver r " +
+            "JOIN FETCH i.interactionType t " +
+            "WHERE owner.id = :sellerId OR r.id = :sellerId " +
+            "ORDER BY i.id DESC")
+    List<InteractionEntity> findDetailedSellerInteractions(@Param("sellerId") Integer sellerId);
+
+    @Query("SELECT i FROM InteractionEntity i " +
+            "JOIN FETCH i.property p " +
+            "JOIN FETCH i.sender s " +
+            "JOIN FETCH i.receiver r " +
+            "JOIN FETCH i.interactionType t " +
+            "WHERE (s.id = :userId OR r.id = :userId) AND UPPER(t.code) = 'MESSAGE' " +
+            "ORDER BY i.id DESC")
+    List<InteractionEntity> findDetailedChatMessagesByUser(@Param("userId") Integer userId);
+
+    @Query("SELECT i FROM InteractionEntity i " +
+            "JOIN FETCH i.property p " +
+            "JOIN FETCH i.sender s " +
+            "JOIN FETCH i.receiver r " +
+            "JOIN FETCH i.interactionType t " +
+            "WHERE p.id = :propertyId " +
+            "AND ((s.id = :userId AND r.id = :partnerId) OR (s.id = :partnerId AND r.id = :userId)) " +
+            "AND UPPER(t.code) = 'MESSAGE' " +
+            "ORDER BY i.id ASC")
+    List<InteractionEntity> findConversationMessages(@Param("propertyId") Integer propertyId,
+                                                     @Param("userId") Integer userId,
+                                                     @Param("partnerId") Integer partnerId);
+
     @Modifying
     @Transactional
     @Query("UPDATE InteractionEntity i SET i.status = 0 " +

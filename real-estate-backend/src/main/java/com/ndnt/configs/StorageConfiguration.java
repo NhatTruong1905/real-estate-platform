@@ -1,5 +1,7 @@
 package com.ndnt.configs;
 
+import com.ndnt.services.impl.storage.R2ObjectStorage;
+
 import com.ndnt.services.storage.*;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;

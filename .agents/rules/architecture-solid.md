@@ -26,10 +26,19 @@ description: "Định hướng kiến trúc SOLID và cấu trúc thư mục m�
   - Thay biến toàn cục (`globalProperties`, `userFavoriteIds`) và việc đọc `SharedPreferences` rải rác bằng `SessionController` & `FavoritesController` tập trung.
   - Đồng bộ tên `entities/` và `features/` tương ứng 1-1 với Web để chuyển giao nghiệp vụ nhanh nhất; chỉ tạo abstract interface cho Repository khi thực sự có nhiều nguồn dữ liệu/strategy.
 
-### C. `real-estate-backend` (Pragmatic Modular Monolith)
-- Chia theo miền nghiệp vụ `modules/{auth, property, user, catalog, interaction}` + `shared/`.
-- Không ép buộc 4 lớp cứng nhắc cho module CRUD đơn giản (`catalog`), nhưng tách rõ **CQRS nhẹ + Domain Events (`@TransactionalEventListener`) + Ports/Adapters** ở các module phức tạp (`property`, `auth`).
-- Không lưu trạng thái phiên/OTP trong RAM (`ConcurrentHashMap`) để đảm bảo scale ngang nhiều instance; tách bạch controller REST (`web/api`) và Admin Thymeleaf (`web/admin`).
+### C. `real-estate-backend` (Giữ cấu trúc gốc `controllers/{admin, api}` + Chia gói con theo nghiệp vụ)
+- **Giữ nguyên khung thư mục cấp cao quen thuộc**: `controllers/admin/`, `controllers/api/`, `services/`, `repositories/`, `model/`, `converter/`, `controlleradvices/`.
+- **Bên trong `controllers/api/` và `services/`**: Chia thành các sub-package và class nhỏ theo từng chức năng/vai trò cụ thể (SRP, ISP) thay vì gom vào 1 controller/service khổng lồ:
+  - `controllers/api/auth/` (`AuthApiController`, `OAuthApiController`, `PasswordResetApiController`)
+  - `controllers/api/property/` (`PublicPropertyApiController`, `SellerPropertyApiController`, `FavoritePropertyApiController`, `AIPropertySourceController`)
+  - `controllers/api/customer/` (`SellerCustomerApiController` cho chủ tin lấy danh sách khách hàng, `PropertyInquiryApiController` cho khách mua gửi liên hệ/hẹn xem)
+  - `controllers/api/chat/` (`ChatWsController`, `ChatHistoryApiController`)
+  - `controllers/api/user/` (`UserProfileApiController`)
+- **Tập trung lỗi về `controlleradvices/`**: Toàn bộ class Exception (`PropertyProblem`, `StorageProblem`, `AuthApiException`, `ApiValidationException`, `InvalidOAuthTokenException`, `Duplicate*Exception`, `InvalidUserException`) đặt duy nhất tại `controlleradvices/exceptions/` và xử lý qua các `@ControllerAdvice`/`@RestControllerAdvice` trong `controlleradvices/`; không viết `try-catch` dựng response lỗi thủ công trong API Controller.
+- **Tách bạch 100% Interface và Impl ở `services/`** (giữ nguyên 100% `model/`):
+  - `services/{auth, property, customer, chat, user, catalog, dashboard, mail, storage}`: **chỉ chứa thuần Java `interface`**.
+  - `services/impl/{auth, property, customer, chat, user, catalog, dashboard, mail, storage}`: **chỉ chứa các class thực thi (`*Impl`, Adapter, Provider, Outbox, Specification)**.
+- Không lưu trạng thái phiên/OTP trong RAM (`ConcurrentHashMap`) khi mở rộng nhiều instance.
 
 ### D. `real-estate-ai` (Clean RAG Pipeline)
 - Khởi tạo dependency tập trung qua FastAPI `lifespan` (`bootstrap.py`), bỏ biến singleton toàn cục.

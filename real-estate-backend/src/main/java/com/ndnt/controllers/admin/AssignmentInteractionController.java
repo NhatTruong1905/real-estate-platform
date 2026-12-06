@@ -2,7 +2,7 @@ package com.ndnt.controllers.admin;
 
 import com.ndnt.model.dto.AssignmentDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
-import com.ndnt.services.AssignmentInteractionService;
+import com.ndnt.services.customer.AssignmentInteractionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

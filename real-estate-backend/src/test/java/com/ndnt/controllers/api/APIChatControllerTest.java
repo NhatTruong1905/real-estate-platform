@@ -1,10 +1,15 @@
 package com.ndnt.controllers.api;
 
+import com.ndnt.controllers.api.chat.ChatWsController;
 import com.ndnt.model.dto.ChatMessageDTO;
+import com.ndnt.repositories.InteractionRepository;
+import com.ndnt.services.chat.ChatMessagingService;
+import com.ndnt.services.impl.chat.ChatMessagingServiceImpl;
+import com.ndnt.services.user.UserService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -16,9 +21,19 @@ public class APIChatControllerTest {
 
     @Mock
     private SimpMessagingTemplate messagingTemplate;
+    @Mock
+    private InteractionRepository interactionRepository;
+    @Mock
+    private UserService userService;
 
-    @InjectMocks
-    private APIChatController apiChatController;
+    private ChatWsController apiChatController;
+
+    @BeforeEach
+    void setUp() {
+        ChatMessagingService chatMessagingService = new ChatMessagingServiceImpl(
+                messagingTemplate, interactionRepository, userService);
+        apiChatController = new ChatWsController(chatMessagingService);
+    }
 
     @Test
     @DisplayName("processMessage - Gửi tin nhắn qua WebSocket tới topic chat và receiver queue")

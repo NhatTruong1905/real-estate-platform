@@ -1,5 +1,7 @@
 package com.ndnt.services.storage;
 
+import com.ndnt.services.impl.storage.ImageProcessor;
+
 import java.util.Optional;
 import java.util.List;
 
