@@ -10,7 +10,7 @@ import com.ndnt.services.interfaces.chat.*;
 import com.ndnt.services.interfaces.user.*;
 import com.ndnt.services.interfaces.catalog.*;
 import com.ndnt.services.interfaces.dashboard.*;
-import com.ndnt.services.mail.*;
+import com.ndnt.services.interfaces.mail.*;
 import com.ndnt.services.storage.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

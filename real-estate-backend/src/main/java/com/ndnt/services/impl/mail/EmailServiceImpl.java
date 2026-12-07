@@ -1,6 +1,6 @@
 package com.ndnt.services.impl.mail;
 
-import com.ndnt.services.mail.EmailService;
+import com.ndnt.services.interfaces.mail.EmailService;
 import com.ndnt.services.impl.mail.EmailTemplate;
 import com.ndnt.services.impl.mail.ResendMailClient;
 import lombok.RequiredArgsConstructor;

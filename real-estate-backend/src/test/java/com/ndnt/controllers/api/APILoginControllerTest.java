@@ -9,7 +9,7 @@ import com.ndnt.model.dto.request.ForgotPasswordRequest;
 import com.ndnt.model.dto.request.ResetPasswordRequest;
 import com.ndnt.model.dto.request.VerifyOtpRequest;
 import com.ndnt.model.entity.UserEntity;
-import com.ndnt.services.mail.EmailService;
+import com.ndnt.services.interfaces.mail.EmailService;
 import com.ndnt.services.interfaces.auth.OtpService;
 import com.ndnt.services.interfaces.user.UserService;
 import com.ndnt.utils.JwtUtils;

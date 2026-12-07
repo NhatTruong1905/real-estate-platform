@@ -11,7 +11,7 @@ import com.ndnt.services.interfaces.chat.*;
 import com.ndnt.services.interfaces.user.*;
 import com.ndnt.services.interfaces.catalog.*;
 import com.ndnt.services.interfaces.dashboard.*;
-import com.ndnt.services.mail.*;
+import com.ndnt.services.interfaces.mail.*;
 import com.ndnt.services.storage.*;
 import com.ndnt.utils.SecurityUtils;
 import jakarta.validation.Valid;
