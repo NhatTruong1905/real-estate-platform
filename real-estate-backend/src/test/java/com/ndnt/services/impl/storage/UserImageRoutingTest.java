@@ -1,6 +1,6 @@
 package com.ndnt.services.impl.storage;
 
-import com.ndnt.services.storage.ImageStorageService;
+import com.ndnt.services.interfaces.storage.ImageStorageService;
 
 import com.ndnt.converter.UserConverter;
 import com.ndnt.model.dto.*;

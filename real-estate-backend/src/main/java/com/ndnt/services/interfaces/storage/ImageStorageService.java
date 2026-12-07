@@ -1,4 +1,4 @@
-package com.ndnt.services.storage;
+package com.ndnt.services.interfaces.storage;
 
 import org.springframework.web.multipart.MultipartFile;
 

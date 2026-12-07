@@ -1,4 +1,4 @@
-package com.ndnt.services.storage;
+package com.ndnt.services.interfaces.storage;
 
 import com.ndnt.services.impl.storage.ImageProcessor;
 

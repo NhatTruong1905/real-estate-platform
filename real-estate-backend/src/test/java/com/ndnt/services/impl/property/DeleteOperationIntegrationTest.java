@@ -11,7 +11,7 @@ import com.ndnt.services.interfaces.user.*;
 import com.ndnt.services.interfaces.catalog.*;
 import com.ndnt.services.interfaces.dashboard.*;
 import com.ndnt.services.interfaces.mail.*;
-import com.ndnt.services.storage.*;
+import com.ndnt.services.interfaces.storage.*;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

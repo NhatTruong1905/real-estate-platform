@@ -15,7 +15,7 @@ import com.ndnt.services.interfaces.user.*;
 import com.ndnt.services.interfaces.catalog.*;
 import com.ndnt.services.interfaces.dashboard.*;
 import com.ndnt.services.interfaces.mail.*;
-import com.ndnt.services.storage.*;
+import com.ndnt.services.interfaces.storage.*;
 import com.ndnt.services.property.*;
 import com.ndnt.utils.JwtUtils;
 import org.junit.jupiter.api.*;
@@ -67,7 +67,7 @@ class PropertyApprovalIntegrationTest {
     @MockitoBean AddressParseService parser;
 
     @MockitoBean PropertyMailer mailer;
-    @MockitoBean com.ndnt.services.storage.ObjectStorage objectStorage;
+    @MockitoBean com.ndnt.services.interfaces.storage.ObjectStorage objectStorage;
     MockMvc mvc;
     ObjectMapper json = new ObjectMapper();
     UserEntity owner, other, staff, unassigned, admin;

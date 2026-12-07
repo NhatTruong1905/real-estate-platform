@@ -1,6 +1,6 @@
 package com.ndnt.services.impl.user;
 
-import com.ndnt.services.storage.ImageStorageService;
+import com.ndnt.services.interfaces.storage.ImageStorageService;
 import com.ndnt.controlleradvices.exceptions.StorageProblem;
 import com.ndnt.model.dto.ProfileUpdateDTO;
 import com.ndnt.controlleradvices.exceptions.DuplicateEmailException;

@@ -2,7 +2,7 @@ package com.ndnt.services.impl.property;
 
 import com.ndnt.controlleradvices.exceptions.PropertyProblem;
 
-import com.ndnt.services.storage.ImageStorageService;
+import com.ndnt.services.interfaces.storage.ImageStorageService;
 import com.ndnt.converter.PropertyConverter;
 import com.ndnt.model.dto.AddressParseResult;
 import com.ndnt.model.dto.PropertyDTO;
