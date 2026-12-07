@@ -1,6 +1,6 @@
 package com.ndnt.services.impl.property;
 
-import com.ndnt.services.property.PropertyMailer;
+import com.ndnt.services.interfaces.property.PropertyMailer;
 
 import org.springframework.context.annotation.*;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;

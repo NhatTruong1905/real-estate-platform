@@ -2,8 +2,8 @@ package com.ndnt.controllers.admin;
 
 import com.ndnt.model.dto.WardDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
-import com.ndnt.services.catalog.DistrictService;
-import com.ndnt.services.catalog.WardService;
+import com.ndnt.services.interfaces.catalog.DistrictService;
+import com.ndnt.services.interfaces.catalog.WardService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;

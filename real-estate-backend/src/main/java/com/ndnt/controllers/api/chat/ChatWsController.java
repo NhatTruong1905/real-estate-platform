@@ -1,7 +1,7 @@
 package com.ndnt.controllers.api.chat;
 
 import com.ndnt.model.dto.ChatMessageDTO;
-import com.ndnt.services.chat.ChatMessagingService;
+import com.ndnt.services.interfaces.chat.ChatMessagingService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;

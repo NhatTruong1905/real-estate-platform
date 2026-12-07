@@ -1,6 +1,6 @@
 package com.ndnt.controllers.api.auth;
 
-import com.ndnt.services.auth.OAuthLoginService;
+import com.ndnt.services.interfaces.auth.OAuthLoginService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

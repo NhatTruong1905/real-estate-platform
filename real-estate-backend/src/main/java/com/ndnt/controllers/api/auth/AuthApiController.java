@@ -5,7 +5,7 @@ import com.ndnt.controlleradvices.exceptions.AuthApiException;
 import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.UserInfoDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import com.ndnt.utils.JwtUtils;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;

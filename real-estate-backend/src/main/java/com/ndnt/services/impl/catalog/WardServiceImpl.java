@@ -5,7 +5,7 @@ import com.ndnt.converter.WardConverter;
 import com.ndnt.model.dto.WardDTO;
 import com.ndnt.model.entity.WardEntity;
 import com.ndnt.repositories.WardRepository;
-import com.ndnt.services.catalog.WardService;
+import com.ndnt.services.interfaces.catalog.WardService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

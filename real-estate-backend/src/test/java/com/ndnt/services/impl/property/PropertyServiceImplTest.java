@@ -1,6 +1,6 @@
 package com.ndnt.services.impl.property;
 
-import com.ndnt.services.storage.ImageStorageService;
+import com.ndnt.services.interfaces.storage.ImageStorageService;
 
 import com.ndnt.converter.PropertyConverter;
 import com.ndnt.model.dto.PropertyDTO;
@@ -10,8 +10,8 @@ import com.ndnt.model.entity.WardEntity;
 import com.ndnt.model.enums.StatusProperty;
 import com.ndnt.repositories.PropertyRepository;
 import com.ndnt.repositories.WardRepository;
-import com.ndnt.services.property.AddressParseService;
-import com.ndnt.services.property.FavoritePropertyService;
+import com.ndnt.services.interfaces.property.AddressParseService;
+import com.ndnt.services.interfaces.property.FavoritePropertyService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.*;
 public class PropertyServiceImplTest {
     @Mock private com.ndnt.services.impl.property.PropertyIndexOutbox indexOutbox;
     @Mock private com.ndnt.services.impl.property.PropertyAccess access;
-    @Mock private com.ndnt.services.storage.ImageStorageService imageStorage;
+    @Mock private com.ndnt.services.interfaces.storage.ImageStorageService imageStorage;
 
 
     @Mock

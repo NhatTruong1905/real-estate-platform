@@ -1,7 +1,7 @@
 package com.ndnt.services.impl.storage;
 
 import com.ndnt.controlleradvices.exceptions.StorageProblem;
-import com.ndnt.services.storage.ObjectStorage;
+import com.ndnt.services.interfaces.storage.ObjectStorage;
 
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;

@@ -5,7 +5,7 @@ import com.ndnt.controllers.api.user.UserProfileApiController;
 import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.ProfileUpdateDTO;
 import com.ndnt.services.impl.user.UserProfileServiceImpl;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

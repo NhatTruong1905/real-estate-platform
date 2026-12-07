@@ -1,8 +1,8 @@
 package com.ndnt.services.impl.storage;
 
 import com.ndnt.controlleradvices.exceptions.StorageProblem;
-import com.ndnt.services.storage.ImageStorageService;
-import com.ndnt.services.storage.ObjectStorage;
+import com.ndnt.services.interfaces.storage.ImageStorageService;
+import com.ndnt.services.interfaces.storage.ObjectStorage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

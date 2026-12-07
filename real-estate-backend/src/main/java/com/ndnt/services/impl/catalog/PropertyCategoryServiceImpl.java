@@ -6,7 +6,7 @@ import com.ndnt.model.dto.PropertyCategoryDTO;
 import com.ndnt.model.dto.PropertyCategoryDTO;
 import com.ndnt.model.entity.PropertyCategoryEntity;
 import com.ndnt.repositories.PropertyCategoryRepository;
-import com.ndnt.services.catalog.PropertyCategoryService;
+import com.ndnt.services.interfaces.catalog.PropertyCategoryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;

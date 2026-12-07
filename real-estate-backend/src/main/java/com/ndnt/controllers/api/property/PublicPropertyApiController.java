@@ -5,7 +5,7 @@ import com.ndnt.model.dto.PropertyDTO;
 import com.ndnt.model.dto.request.PropertyRequestDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
 import com.ndnt.model.enums.StatusProperty;
-import com.ndnt.services.property.PropertyService;
+import com.ndnt.services.interfaces.property.PropertyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;

@@ -1,7 +1,7 @@
 package com.ndnt.controllers.api.property;
 
 import com.ndnt.controlleradvices.exceptions.AuthApiException;
-import com.ndnt.services.property.AIPropertySourceService;
+import com.ndnt.services.interfaces.property.AIPropertySourceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;

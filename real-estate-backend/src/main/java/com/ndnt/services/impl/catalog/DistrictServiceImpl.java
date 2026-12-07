@@ -6,7 +6,7 @@ import com.ndnt.model.dto.DistrictDTO;
 import com.ndnt.model.entity.DistrictEntity;
 import com.ndnt.model.entity.WardEntity;
 import com.ndnt.repositories.DistrictRepository;
-import com.ndnt.services.catalog.DistrictService;
+import com.ndnt.services.interfaces.catalog.DistrictService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;

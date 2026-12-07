@@ -1,6 +1,6 @@
 package com.ndnt.services.impl.property;
 
-import com.ndnt.services.property.PropertyIndexSender;
+import com.ndnt.services.interfaces.property.PropertyIndexSender;
 
 import com.ndnt.repositories.PropertyIndexEventRepository;
 import lombok.RequiredArgsConstructor;

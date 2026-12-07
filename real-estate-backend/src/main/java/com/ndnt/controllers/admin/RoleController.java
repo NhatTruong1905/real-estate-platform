@@ -3,7 +3,7 @@ package com.ndnt.controllers.admin;
 
 import com.ndnt.model.dto.RoleDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
-import com.ndnt.services.user.RoleService;
+import com.ndnt.services.interfaces.user.RoleService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;

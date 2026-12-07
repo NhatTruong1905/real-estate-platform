@@ -1,6 +1,6 @@
 package com.ndnt.services.impl.storage;
 
-import com.ndnt.services.storage.ObjectStorage;
+import com.ndnt.services.interfaces.storage.ObjectStorage;
 
 import com.ndnt.model.entity.StorageCleanupTask;
 import com.ndnt.repositories.*;
