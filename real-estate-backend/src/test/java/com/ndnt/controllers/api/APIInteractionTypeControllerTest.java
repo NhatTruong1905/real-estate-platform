@@ -4,7 +4,7 @@ import com.ndnt.controllers.api.customer.PropertyInquiryApiController;
 import com.ndnt.model.dto.InteractionTypeDTO;
 import com.ndnt.services.customer.InteractionService;
 import com.ndnt.services.customer.InteractionTypeService;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import com.ndnt.services.customer.PropertyInquiryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

@@ -4,7 +4,7 @@ import com.ndnt.controlleradvices.exceptions.ApiValidationException;
 import com.ndnt.model.dto.ProfileUpdateDTO;
 import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
-import com.ndnt.services.user.UserProfileService;
+import com.ndnt.services.interfaces.user.UserProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;

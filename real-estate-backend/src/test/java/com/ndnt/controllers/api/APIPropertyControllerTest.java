@@ -12,7 +12,7 @@ import com.ndnt.services.property.FavoritePropertyService;
 import com.ndnt.services.catalog.PropertyCategoryService;
 import com.ndnt.services.property.PropertyService;
 import com.ndnt.services.catalog.PropertyTypeService;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import com.ndnt.services.catalog.WardService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

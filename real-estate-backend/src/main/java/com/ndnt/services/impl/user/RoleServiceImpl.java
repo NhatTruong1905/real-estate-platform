@@ -5,7 +5,7 @@ import com.ndnt.converter.RoleConverter;
 import com.ndnt.model.dto.RoleDTO;
 import com.ndnt.model.entity.RoleEntity;
 import com.ndnt.repositories.RoleRepository;
-import com.ndnt.services.user.RoleService;
+import com.ndnt.services.interfaces.user.RoleService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;

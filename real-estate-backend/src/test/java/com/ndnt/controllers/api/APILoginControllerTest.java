@@ -11,7 +11,7 @@ import com.ndnt.model.dto.request.VerifyOtpRequest;
 import com.ndnt.model.entity.UserEntity;
 import com.ndnt.services.mail.EmailService;
 import com.ndnt.services.interfaces.auth.OtpService;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import com.ndnt.utils.JwtUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

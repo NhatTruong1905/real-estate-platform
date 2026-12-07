@@ -5,7 +5,7 @@ import com.ndnt.model.dto.ChatMessageDTO;
 import com.ndnt.repositories.InteractionRepository;
 import com.ndnt.services.chat.ChatMessagingService;
 import com.ndnt.services.impl.chat.ChatMessagingServiceImpl;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

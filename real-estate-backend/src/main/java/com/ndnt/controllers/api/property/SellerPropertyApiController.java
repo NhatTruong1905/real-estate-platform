@@ -9,7 +9,7 @@ import com.ndnt.services.catalog.PropertyCategoryService;
 import com.ndnt.services.catalog.PropertyTypeService;
 import com.ndnt.services.catalog.WardService;
 import com.ndnt.services.property.PropertyService;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;

@@ -7,7 +7,7 @@ import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
 import com.ndnt.services.property.FavoritePropertyService;
 import com.ndnt.services.property.PropertyService;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

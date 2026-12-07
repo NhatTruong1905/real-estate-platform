@@ -7,7 +7,7 @@ import com.ndnt.model.dto.InteractionDTO;
 import com.ndnt.model.dto.UserDTO;
 import com.ndnt.services.customer.InteractionService;
 import com.ndnt.services.customer.InteractionTypeService;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import com.ndnt.services.customer.PropertyInquiryService;
 import com.ndnt.services.customer.SellerCustomerService;
 import org.junit.jupiter.api.BeforeEach;

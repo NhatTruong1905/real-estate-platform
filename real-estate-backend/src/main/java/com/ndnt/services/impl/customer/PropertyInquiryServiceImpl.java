@@ -7,7 +7,7 @@ import com.ndnt.model.entity.PropertyEntity;
 import com.ndnt.repositories.PropertyRepository;
 import com.ndnt.services.customer.InteractionService;
 import com.ndnt.services.customer.PropertyInquiryService;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

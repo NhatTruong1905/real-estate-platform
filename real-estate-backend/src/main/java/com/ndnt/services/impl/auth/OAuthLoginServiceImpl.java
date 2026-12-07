@@ -6,7 +6,7 @@ import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.UserInfoDTO;
 import com.ndnt.services.interfaces.auth.OAuthIdentityProvider;
 import com.ndnt.services.interfaces.auth.OAuthLoginService;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import com.ndnt.utils.JwtUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;

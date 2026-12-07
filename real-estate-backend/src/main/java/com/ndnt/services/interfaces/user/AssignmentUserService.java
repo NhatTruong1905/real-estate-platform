@@ -1,4 +1,4 @@
-package com.ndnt.services.user;
+package com.ndnt.services.interfaces.user;
 
 import com.ndnt.model.dto.AssignmentDTO;
 

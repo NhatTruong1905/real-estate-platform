@@ -14,7 +14,7 @@ import com.ndnt.model.dto.request.UserRequestDTO;
 import com.ndnt.model.entity.UserEntity;
 import com.ndnt.repositories.RoleRepository;
 import com.ndnt.repositories.UserRepository;
-import com.ndnt.services.user.UserService;
+import com.ndnt.services.interfaces.user.UserService;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
