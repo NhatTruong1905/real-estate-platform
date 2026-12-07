@@ -7,7 +7,7 @@ import com.ndnt.model.entity.InteractionEntity;
 import com.ndnt.model.entity.PropertyEntity;
 import com.ndnt.model.entity.UserEntity;
 import com.ndnt.repositories.InteractionRepository;
-import com.ndnt.services.chat.ChatMessagingService;
+import com.ndnt.services.interfaces.chat.ChatMessagingService;
 import com.ndnt.services.interfaces.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;

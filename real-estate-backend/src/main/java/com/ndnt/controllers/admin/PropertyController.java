@@ -7,7 +7,7 @@ import com.ndnt.model.enums.StatusProperty;
 import com.ndnt.services.interfaces.auth.*;
 import com.ndnt.services.property.*;
 import com.ndnt.services.interfaces.customer.*;
-import com.ndnt.services.chat.*;
+import com.ndnt.services.interfaces.chat.*;
 import com.ndnt.services.interfaces.user.*;
 import com.ndnt.services.interfaces.catalog.*;
 import com.ndnt.services.dashboard.*;

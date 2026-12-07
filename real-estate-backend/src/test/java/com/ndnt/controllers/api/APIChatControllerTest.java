@@ -3,7 +3,7 @@ package com.ndnt.controllers.api;
 import com.ndnt.controllers.api.chat.ChatWsController;
 import com.ndnt.model.dto.ChatMessageDTO;
 import com.ndnt.repositories.InteractionRepository;
-import com.ndnt.services.chat.ChatMessagingService;
+import com.ndnt.services.interfaces.chat.ChatMessagingService;
 import com.ndnt.services.impl.chat.ChatMessagingServiceImpl;
 import com.ndnt.services.interfaces.user.UserService;
 import org.junit.jupiter.api.BeforeEach;
