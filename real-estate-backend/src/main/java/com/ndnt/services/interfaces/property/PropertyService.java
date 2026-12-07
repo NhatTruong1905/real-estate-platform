@@ -1,4 +1,4 @@
-package com.ndnt.services.property;
+package com.ndnt.services.interfaces.property;
 
 import com.ndnt.model.dto.PropertyDTO;
 import com.ndnt.model.dto.request.PropertyRequestDTO;

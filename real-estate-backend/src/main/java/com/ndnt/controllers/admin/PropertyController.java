@@ -5,7 +5,7 @@ import com.ndnt.model.dto.request.PropertyRequestDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
 import com.ndnt.model.enums.StatusProperty;
 import com.ndnt.services.interfaces.auth.*;
-import com.ndnt.services.property.*;
+import com.ndnt.services.interfaces.property.*;
 import com.ndnt.services.interfaces.customer.*;
 import com.ndnt.services.interfaces.chat.*;
 import com.ndnt.services.interfaces.user.*;

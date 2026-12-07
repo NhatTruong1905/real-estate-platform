@@ -7,7 +7,7 @@ import com.ndnt.model.entity.UserEntity;
 import com.ndnt.repositories.FavoritePropertyRepository;
 import com.ndnt.repositories.PropertyRepository;
 import com.ndnt.repositories.UserRepository;
-import com.ndnt.services.property.FavoritePropertyService;
+import com.ndnt.services.interfaces.property.FavoritePropertyService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

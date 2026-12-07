@@ -15,16 +15,16 @@ import com.ndnt.repositories.UserRepository;
 import com.ndnt.repositories.PropertyTypeRepository;
 import com.ndnt.repositories.PropertyCategoryRepository;
 import com.ndnt.model.entity.UserEntity;
-import com.ndnt.services.property.*;
+import com.ndnt.services.interfaces.property.*;
 
 import java.util.Date;
 import java.util.Objects;
 
 import org.springframework.beans.BeanUtils;
 import com.ndnt.repositories.WardRepository;
-import com.ndnt.services.property.AddressParseService;
-import com.ndnt.services.property.FavoritePropertyService;
-import com.ndnt.services.property.PropertyService;
+import com.ndnt.services.interfaces.property.AddressParseService;
+import com.ndnt.services.interfaces.property.FavoritePropertyService;
+import com.ndnt.services.interfaces.property.PropertyService;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;

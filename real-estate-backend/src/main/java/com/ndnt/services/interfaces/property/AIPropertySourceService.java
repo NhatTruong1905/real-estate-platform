@@ -1,4 +1,4 @@
-package com.ndnt.services.property;
+package com.ndnt.services.interfaces.property;
 
 import java.util.List;
 import java.util.Map;

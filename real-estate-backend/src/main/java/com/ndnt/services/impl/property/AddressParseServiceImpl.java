@@ -1,7 +1,7 @@
 package com.ndnt.services.impl.property;
 
 import com.ndnt.model.dto.AddressParseResult;
-import com.ndnt.services.property.AddressParseService;
+import com.ndnt.services.interfaces.property.AddressParseService;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;

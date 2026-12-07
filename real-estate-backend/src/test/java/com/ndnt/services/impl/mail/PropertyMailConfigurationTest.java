@@ -3,7 +3,7 @@ package com.ndnt.services.impl.mail;
 import com.ndnt.model.entity.PropertyMailEvent;
 import com.ndnt.services.impl.mail.EmailServiceImpl;
 import com.ndnt.services.impl.property.PropertyMailConfiguration;
-import com.ndnt.services.property.PropertyMailer;
+import com.ndnt.services.interfaces.property.PropertyMailer;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;

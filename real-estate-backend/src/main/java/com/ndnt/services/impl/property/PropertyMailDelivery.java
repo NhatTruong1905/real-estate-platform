@@ -1,6 +1,6 @@
 package com.ndnt.services.impl.property;
 
-import com.ndnt.services.property.PropertyMailer;
+import com.ndnt.services.interfaces.property.PropertyMailer;
 
 import com.ndnt.repositories.PropertyMailEventRepository;
 import lombok.RequiredArgsConstructor;

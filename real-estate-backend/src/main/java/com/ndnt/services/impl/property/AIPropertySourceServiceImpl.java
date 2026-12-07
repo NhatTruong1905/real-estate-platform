@@ -3,7 +3,7 @@ package com.ndnt.services.impl.property;
 import com.ndnt.model.entity.PropertyEntity;
 import com.ndnt.model.enums.StatusProperty;
 import com.ndnt.repositories.PropertyRepository;
-import com.ndnt.services.property.AIPropertySourceService;
+import com.ndnt.services.interfaces.property.AIPropertySourceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;

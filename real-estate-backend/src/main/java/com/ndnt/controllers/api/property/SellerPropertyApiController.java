@@ -8,7 +8,7 @@ import com.ndnt.model.dto.response.ResponseDTO;
 import com.ndnt.services.interfaces.catalog.PropertyCategoryService;
 import com.ndnt.services.interfaces.catalog.PropertyTypeService;
 import com.ndnt.services.interfaces.catalog.WardService;
-import com.ndnt.services.property.PropertyService;
+import com.ndnt.services.interfaces.property.PropertyService;
 import com.ndnt.services.interfaces.user.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
