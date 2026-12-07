@@ -5,7 +5,7 @@ import com.ndnt.model.entity.*;
 import com.ndnt.repositories.AssignmentInteractionRepository;
 import com.ndnt.repositories.InteractionRepository;
 import com.ndnt.repositories.UserRepository;
-import com.ndnt.services.customer.AssignmentInteractionService;
+import com.ndnt.services.interfaces.customer.AssignmentInteractionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

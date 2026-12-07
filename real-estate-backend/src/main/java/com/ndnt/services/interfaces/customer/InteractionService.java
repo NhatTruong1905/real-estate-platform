@@ -1,4 +1,4 @@
-package com.ndnt.services.customer;
+package com.ndnt.services.interfaces.customer;
 
 import com.ndnt.model.dto.ChatMessageDTO;
 import com.ndnt.model.dto.InteractionDTO;

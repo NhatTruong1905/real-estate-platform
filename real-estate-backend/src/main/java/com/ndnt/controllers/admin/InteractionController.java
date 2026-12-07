@@ -5,7 +5,7 @@ import com.ndnt.model.dto.request.InteractionRequestDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
 import com.ndnt.services.interfaces.auth.*;
 import com.ndnt.services.property.*;
-import com.ndnt.services.customer.*;
+import com.ndnt.services.interfaces.customer.*;
 import com.ndnt.services.chat.*;
 import com.ndnt.services.interfaces.user.*;
 import com.ndnt.services.interfaces.catalog.*;

@@ -6,7 +6,7 @@ import com.ndnt.model.dto.InteractionTypeDTO;
 import com.ndnt.model.entity.InteractionEntity;
 import com.ndnt.model.entity.InteractionTypeEntity;
 import com.ndnt.repositories.InteractionTypeRepository;
-import com.ndnt.services.customer.InteractionTypeService;
+import com.ndnt.services.interfaces.customer.InteractionTypeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
