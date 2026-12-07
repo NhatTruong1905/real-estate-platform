@@ -9,7 +9,7 @@ import com.ndnt.services.property.*;
 import com.ndnt.services.customer.*;
 import com.ndnt.services.chat.*;
 import com.ndnt.services.interfaces.user.*;
-import com.ndnt.services.catalog.*;
+import com.ndnt.services.interfaces.catalog.*;
 import com.ndnt.services.dashboard.*;
 import com.ndnt.services.mail.*;
 import com.ndnt.services.storage.*;

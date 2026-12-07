@@ -5,7 +5,7 @@ import com.ndnt.converter.PropertyTypeConverter;
 import com.ndnt.model.dto.PropertyTypeDTO;
 import com.ndnt.model.entity.PropertyTypeEntity;
 import com.ndnt.repositories.PropertyTypeRepository;
-import com.ndnt.services.catalog.PropertyTypeService;
+import com.ndnt.services.interfaces.catalog.PropertyTypeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;

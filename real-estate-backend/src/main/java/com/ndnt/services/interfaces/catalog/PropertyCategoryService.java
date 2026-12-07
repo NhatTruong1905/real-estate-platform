@@ -1,4 +1,4 @@
-package com.ndnt.services.catalog;
+package com.ndnt.services.interfaces.catalog;
 
 import com.ndnt.model.dto.PropertyCategoryDTO;
 
