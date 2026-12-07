@@ -1,4 +1,4 @@
-package com.ndnt.services.auth;
+package com.ndnt.services.interfaces.auth;
 
 import java.util.Map;
 

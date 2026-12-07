@@ -3,7 +3,7 @@ package com.ndnt.services.impl.property;
 import com.ndnt.model.entity.*;
 import com.ndnt.model.enums.StatusProperty;
 import com.ndnt.repositories.*;
-import com.ndnt.services.auth.*;
+import com.ndnt.services.interfaces.auth.*;
 import com.ndnt.services.property.*;
 import com.ndnt.services.customer.*;
 import com.ndnt.services.chat.*;

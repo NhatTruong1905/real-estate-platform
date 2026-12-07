@@ -1,7 +1,7 @@
 package com.ndnt.services.impl.auth;
 
 import com.ndnt.controlleradvices.exceptions.InvalidOAuthTokenException;
-import com.ndnt.services.auth.OAuthIdentityProvider;
+import com.ndnt.services.interfaces.auth.OAuthIdentityProvider;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;

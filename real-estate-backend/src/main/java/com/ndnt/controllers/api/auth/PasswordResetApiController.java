@@ -7,7 +7,7 @@ import com.ndnt.model.dto.request.ResetPasswordRequest;
 import com.ndnt.model.dto.request.VerifyOtpRequest;
 import com.ndnt.model.dto.response.ForgotPasswordResponse;
 import com.ndnt.model.entity.UserEntity;
-import com.ndnt.services.auth.OtpService;
+import com.ndnt.services.interfaces.auth.OtpService;
 import com.ndnt.services.mail.EmailService;
 import com.ndnt.services.user.UserService;
 import jakarta.validation.Valid;
