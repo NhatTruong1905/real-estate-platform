@@ -1,4 +1,4 @@
-package com.ndnt.services.dashboard;
+package com.ndnt.services.interfaces.dashboard;
 
 import java.util.Map;
 

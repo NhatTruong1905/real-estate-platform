@@ -3,7 +3,7 @@ package com.ndnt.services.impl.dashboard;
 import com.ndnt.repositories.InteractionRepository;
 import com.ndnt.repositories.PropertyRepository;
 import com.ndnt.repositories.UserRepository;
-import com.ndnt.services.dashboard.DashboardService;
+import com.ndnt.services.interfaces.dashboard.DashboardService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
