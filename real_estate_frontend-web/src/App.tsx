@@ -7,6 +7,7 @@ import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { AccountPage } from "./screens/account/AccountScreen";
 import { SavedPage } from "./screens/account/SavedScreen";
 import { AuthPage } from "./screens/auth/AuthScreen";
+import { ClerkSsoCallbackPage } from "./screens/auth/ClerkSsoCallbackScreen";
 import { NotFound, SimplePage } from "./screens/common/CommonScreens";
 import { HomePage } from "./screens/home/HomeScreen";
 import { PropertiesPage } from "./screens/properties/PropertiesScreen";
@@ -45,6 +46,7 @@ const router = createBrowserRouter(createRoutesFromElements(
 
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
+        <Route path="sso-callback" element={<ClerkSsoCallbackPage />} />
 
         <Route path="seller" element={<ProtectedRoute><SellerLayout /></ProtectedRoute>}>
           <Route path="overview" element={<SellerOverview />} />

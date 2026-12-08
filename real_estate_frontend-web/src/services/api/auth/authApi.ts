@@ -21,6 +21,16 @@ export const authApi = {
     return response;
   },
 
+  async loginWithClerk(token: string) {
+    const response = await request<{ token: string; message?: string }>("/auth/clerk", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+    if (!response.token) throw new Error("Máy chủ không trả về token đăng nhập.");
+    session.set(response.token);
+    return response;
+  },
+
   register(data: RegisterRequest) {
     return request<{ message: string }>("/auth/register", {
       method: "POST",
