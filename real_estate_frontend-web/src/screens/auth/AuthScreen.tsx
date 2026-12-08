@@ -8,6 +8,7 @@ import { useNavigate } from "../../hooks/useNavigate";
 import { authApi } from "../../services/api/auth/authApi";
 import { favoriteApi } from "../../services/api/favorite/favoriteApi";
 import { Logo } from "../../components/brand/Logo";
+import { ClerkSocialButtons } from "../../components/auth/ClerkSocialButtons";
 import { normalizeAuthField } from "../../services/api/auth/normalizeAuth";
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
@@ -295,6 +296,12 @@ function AuthForm({ mode }: { mode: "login" | "register" }) {
               "Tạo tài khoản"
             )}
           </LoadingButton>
+          <ClerkSocialButtons
+            disabled={busy}
+            returnTo={search.get("returnTo")}
+            saveProperty={search.get("saveProperty")}
+            onError={setError}
+          />
           <p className="auth-switch">
             {mode === "login" ? "Chưa có tài khoản?" : "Đã có tài khoản?"}{" "}
             <Link to={switchPath} aria-disabled={busy} onClick={(event) => { if (submitting.current) event.preventDefault(); }}>
