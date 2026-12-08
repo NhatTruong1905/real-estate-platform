@@ -16,6 +16,12 @@ import java.util.Map;
 public class OAuthApiController {
     private final OAuthLoginService oauthLoginService;
 
+    @PostMapping("/clerk")
+    public ResponseEntity<Map<String, Object>> loginWithClerk(@RequestBody Map<String, String> body) {
+        return ResponseEntity.ok(oauthLoginService.authenticate("clerk", body.get("token")));
+    }
+
+    /* Tạm vô hiệu hóa luồng OAuth Google/Facebook tự build — đã chuyển sang Clerk (/api/auth/clerk)
     @PostMapping("/google")
     public ResponseEntity<Map<String, Object>> loginWithGoogle(@RequestBody Map<String, String> body) {
         return ResponseEntity.ok(oauthLoginService.authenticate("google", body.get("idToken")));
@@ -25,4 +31,5 @@ public class OAuthApiController {
     public ResponseEntity<Map<String, Object>> loginWithFacebook(@RequestBody Map<String, String> body) {
         return ResponseEntity.ok(oauthLoginService.authenticate("facebook", body.get("accessToken")));
     }
+    */
 }

@@ -4,6 +4,7 @@ import com.ndnt.controlleradvices.exceptions.AuthApiException;
 import com.ndnt.controlleradvices.exceptions.InvalidOAuthTokenException;
 import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.UserInfoDTO;
+import com.ndnt.model.entity.UserEntity;
 import com.ndnt.services.interfaces.auth.OAuthIdentityProvider;
 import com.ndnt.services.interfaces.auth.OAuthLoginService;
 import com.ndnt.services.interfaces.user.UserService;
@@ -46,6 +47,18 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
             OAuthIdentityProvider.VerifiedOAuthProfile profile = provider.verify(credential);
             UserDTO existingUser = userService.findByUsername(profile.usernameKey());
 
+            if (existingUser == null && profile.email() != null && !profile.email().isBlank()) {
+                UserEntity userByEmail = userService.findEntityByIdentifier(profile.email());
+                if (userByEmail != null) {
+                    if (userByEmail.getStatus() == null || userByEmail.getStatus() != 1) {
+                        throw AuthApiException.payload(HttpStatus.FORBIDDEN,
+                                Map.of("status", "FAIL", "message", "Tài khoản của bạn đã bị khóa hoặc vô hiệu hóa."),
+                                "Tài khoản của bạn đã bị khóa hoặc vô hiệu hóa.");
+                    }
+                    existingUser = userService.findByUsername(userByEmail.getUsername());
+                }
+            }
+
             if (existingUser == null) {
                 UserInfoDTO userDTO = new UserInfoDTO();
                 userDTO.setUsername(profile.usernameKey());
@@ -66,7 +79,7 @@ public class OAuthLoginServiceImpl implements OAuthLoginService {
             response.put("token", jwtToken);
             response.put("user", existingUser);
             return response;
-        } catch (InvalidOAuthTokenException ex) {
+        } catch (InvalidOAuthTokenException | AuthApiException ex) {
             throw ex;
         } catch (Exception ex) {
             Map<String, Object> response = new HashMap<>();

@@ -1,3 +1,5 @@
+/*
+ * Tạm vô hiệu hóa FacebookOAuthProvider tự build — đã chuyển sang ClerkOAuthProvider (/api/auth/clerk).
 package com.ndnt.services.impl.auth;
 
 import com.ndnt.controlleradvices.exceptions.InvalidOAuthTokenException;
@@ -106,3 +108,4 @@ public class FacebookOAuthProvider implements OAuthIdentityProvider {
         }
     }
 }
+*/
