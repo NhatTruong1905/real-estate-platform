@@ -7,6 +7,7 @@
 
 | Nghiệp vụ | Trạng thái Mobile | Tóm tắt & Tài liệu chi tiết |
 | --- | --- | --- |
+| Đăng nhập Google & Facebook qua Clerk (Token Exchange) | `⏳ Chờ Mobile` | Backend đã tạm vô hiệu hóa `/api/auth/google` & `/api/auth/facebook` tự build và mở `POST /api/auth/clerk` đổi Clerk JWT sang JWT tự build của hệ thống; Web đã tích hợp `@clerk/react` trên `/login`, `/register`, `/sso-callback`. Xem mục [Đăng nhập Google & Facebook qua Clerk](#đăng-nhập-google--facebook-qua-clerk). |
 | Quản lý khách hàng & Liên hệ (Backend API v2) | `⏳ Chờ Mobile` | Backend đã tách gói `controllers/api/customer` & `chat`, mở API gom nhóm sẵn khách hàng của chủ tin (`GET /api/secure/seller/customers`) và gửi liên hệ an toàn (`POST /api/secure/properties/{propertyId}/inquiries`); giữ nguyên các endpoint `/interactions*` cũ để Flutter chưa gãy. Xem mục [Quản lý khách hàng & Liên hệ](#quản-lý-khách-hàng--liên-hệ). |
 | Chatbot AI | `⏳ Chờ Mobile` | Web đã chuyển sang SSE v2, hiển thị thẻ tin và hỗ trợ tham chiếu tin. Flutter còn chờ chuyển hợp đồng API. [Bàn giao chatbot cho Flutter](CHATBOT_MOBILE_HANDOFF.md) |
 | Gửi lại tin bị từ chối | `⏳ Chờ Mobile` | Đã triển khai backend và web (`Lưu chỉnh sửa` tách với `Gửi lại để xét duyệt`). Xem mục [Gửi lại tin bị từ chối](#gửi-lại-tin-bị-từ-chối) bên dưới. |
@@ -16,6 +17,30 @@
 | Điều hướng form duyệt Admin | `➖ Chỉ Web / Admin` | Nút **Lưu bài đăng** ở trang quản trị SSR đưa về `/admin/properties-list` khi thành công, giữ form khi lỗi `409`. Không ảnh hưởng Flutter. |
 
 Danh sách **Tin đăng của tôi** từ `GET /api/secure/properties` trả tin theo thời gian chỉnh sửa mới nhất trước, cả khi có và không có phân trang. Tin chưa chỉnh sửa dùng ngày đăng. Nếu trùng thời điểm, ID lớn hơn đứng trước. API công khai `GET /api/properties` dùng cho trang chủ trả tin đã công khai theo ID giảm dần. Flutter có thể giữ thứ tự trả về từ hai API, kể cả khi ghép các trang.
+
+## Đăng nhập Google & Facebook qua Clerk
+
+- **Cập nhật**: 08/12/2026 — **Trạng thái Mobile**: `⏳ Chờ Mobile`
+- **Phạm vi**: Màn hình `/login`, `/register` và route callback `/sso-callback` trên Web; luồng OAuth ở Backend (`OAuthApiController`, `ClerkOAuthProvider`, `OAuthLoginServiceImpl`). Toàn bộ hệ thống **giữ nguyên JWT tự build** (`JwtUtils` / `JwtFilter`), chỉ dùng Clerk cho bước đăng nhập Google & Facebook rồi đổi sang JWT của hệ thống.
+- **Hành vi & Quy tắc nghiệp vụ**:
+  - Người dùng bấm **Google** hoặc **Facebook** trên `/login` hoặc `/register` → Clerk xử lý OAuth và redirect về `/sso-callback` → hoàn tất phiên Clerk → gọi `POST /api/auth/clerk` gửi `{ token: clerkSessionJwt }` để đổi lấy JWT tự build của Backend → lưu vào `session` → tự động gọi `clerk.signOut()` để đóng phiên Clerk tạm, tránh lệch trạng thái khi đăng xuất.
+  - Ở Backend: `ClerkOAuthProvider` xác thực chữ ký `RS256` bằng JWKS (cache 10 phút, tự refresh khi gặp `kid` mới), kiểm tra `exp`, `nbf`, `iss`, sau đó gọi `GET https://api.clerk.com/v1/users/{sub}` (bằng `CLERK_SECRET_KEY`) để lấy email chính, họ tên, ảnh đại diện và nhãn nhà cung cấp (`Google`/`Facebook`).
+  - `OAuthLoginServiceImpl` tìm user theo `username` trước, nếu chưa thấy sẽ đối chiếu thêm theo `email` (`findEntityByIdentifier`): nếu tài khoản đã tồn tại và đang hoạt động (`status == 1`) thì đăng nhập vào đúng tài khoản đó; nếu bị khóa (`status != 1`) trả `403`; nếu chưa có thì tự tạo user mới với `ROLE_USER` và cấp JWT tự build.
+  - Ngoại lệ: token trống/sai định dạng/hết hạn/chữ ký sai/thiếu cấu hình Clerk trả `401` (`InvalidOAuthTokenException`); nếu Web chưa cấu hình `VITE_CLERK_PUBLISHABLE_KEY`, ứng dụng vẫn chạy bình thường với đăng nhập tài khoản/mật khẩu và chỉ báo lỗi tiếng Việt khi bấm nút Google/Facebook.
+  - Hai endpoint cũ `POST /api/auth/google` và `POST /api/auth/facebook` cùng `GoogleOAuthProvider`, `FacebookOAuthProvider` đã được **comment lại** theo yêu cầu.
+- **Hợp đồng API / Dữ liệu**:
+  - Endpoint: `POST /api/auth/clerk` (công khai, không yêu cầu JWT hệ thống).
+  - Request body: `{ "token": "<clerk-session-jwt>" }`.
+  - Response `200 OK`: `{ "status": "SUCCESS", "message": "Đăng nhập Google thành công" | "Đăng nhập Facebook thành công" | "Đăng nhập thành công", "token": "<custom-jwt>", "user": UserDTO }`.
+  - Biến môi trường Backend: `CLERK_JWKS_URL`, `CLERK_ISSUER`, `CLERK_SECRET_KEY`; Web: `VITE_CLERK_PUBLISHABLE_KEY`.
+- **Tệp tham chiếu**:
+  - Backend: [OAuthApiController.java](../../real-estate-backend/src/main/java/com/ndnt/controllers/api/auth/OAuthApiController.java), [ClerkOAuthProvider.java](../../real-estate-backend/src/main/java/com/ndnt/services/impl/auth/ClerkOAuthProvider.java), [OAuthLoginServiceImpl.java](../../real-estate-backend/src/main/java/com/ndnt/services/impl/auth/OAuthLoginServiceImpl.java), [GoogleOAuthProvider.java](../../real-estate-backend/src/main/java/com/ndnt/services/impl/auth/GoogleOAuthProvider.java) (commented), [FacebookOAuthProvider.java](../../real-estate-backend/src/main/java/com/ndnt/services/impl/auth/FacebookOAuthProvider.java) (commented), [application.properties](../../real-estate-backend/src/main/resources/application.properties).
+  - Web: [clerk.ts](../../real_estate_frontend-web/src/config/clerk.ts), [authApi.ts](../../real_estate_frontend-web/src/services/api/auth/authApi.ts), [ClerkSocialButtons.tsx](../../real_estate_frontend-web/src/components/auth/ClerkSocialButtons.tsx), [ClerkSsoCallbackScreen.tsx](../../real_estate_frontend-web/src/screens/auth/ClerkSsoCallbackScreen.tsx), [AuthScreen.tsx](../../real_estate_frontend-web/src/screens/auth/AuthScreen.tsx), [main.tsx](../../real_estate_frontend-web/src/main.tsx), [App.tsx](../../real_estate_frontend-web/src/App.tsx), [auth-seller.css](../../real_estate_frontend-web/src/styles/auth-seller.css).
+- **Việc cần thực hiện ở Flutter (`real_estate_frontend-mobile` — giai đoạn sau)**:
+  - Thay luồng gọi `/api/auth/google` và `/api/auth/facebook` hiện có (trong `lib/mixin/api/` hoặc màn hình đăng nhập) sang `AuthRepository` dùng Clerk SDK Flutter (`clerk_flutter`) để lấy Clerk session token, gửi lên `POST /api/auth/clerk` qua `ApiClient`, lưu JWT hệ thống và đóng phiên Clerk tạm sau khi đổi token thành công.
+- **Kết quả kiểm tra**:
+  - Đã kiểm tra: Backend `mvn test` đạt **294/294 tests pass** (0 fail, 0 error, 2 skipped); Web `npm run lint` (0 lỗi, 0 cảnh báo ở các tệp mới/sửa) và `npm run build` (`tsc -b && vite build`) thành công.
+  - Chưa kiểm tra: Luồng bấm đăng nhập Google/Facebook thật trên trình duyệt (chờ điền `VITE_CLERK_PUBLISHABLE_KEY`, `CLERK_ISSUER` / `CLERK_JWKS_URL`, `CLERK_SECRET_KEY` của ứng dụng `app_3NAmei6lKHZlW4TwWlUYJ1C1o9g` vào `.env` và bật Google/Facebook trên Clerk Dashboard).
 
 ## Quản lý khách hàng & Liên hệ
 
