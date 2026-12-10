@@ -1,7 +1,7 @@
 # Bàn giao nghiệp vụ web sang mobile
 
 > **Chế độ hiện tại**: Tập trung hoàn thiện `real_estate_frontend-web` trước (`Web-First, Mobile-Deferred`).
-> Agent làm Web/Backend/AI bắt buộc cập nhật tài liệu này (hoặc tệp `*_MOBILE_HANDOFF.md` chuyên biệt) sau mỗi lượt có ảnh hưởng tới client theo [.agents/rules/web-to-mobile-handoff.md](../../.agents/rules/web-to-mobile-handoff.md). Agent làm Flutter đọc mục liên quan trước khi sửa mã và đổi trạng thái sang `✅ Đã đồng bộ` khi hoàn tất.
+> Agent làm Web/Backend/AI bắt buộc cập nhật tệp bàn giao duy nhất này sau mỗi lượt có ảnh hưởng tới client theo [.agents/rules/web-to-mobile-handoff.md](../../.agents/rules/web-to-mobile-handoff.md). Agent làm Flutter đọc mục liên quan trước khi sửa mã và đổi trạng thái sang `✅ Đã đồng bộ` khi hoàn tất.
 
 ## Các mục bàn giao
 
@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | Đăng nhập Google & Facebook qua Clerk (Token Exchange) | `⏳ Chờ Mobile` | Backend đã tạm vô hiệu hóa `/api/auth/google` & `/api/auth/facebook` tự build và mở `POST /api/auth/clerk` đổi Clerk JWT sang JWT tự build của hệ thống; Web đã tích hợp `@clerk/react` trên `/login`, `/register`, `/sso-callback`. Xem mục [Đăng nhập Google & Facebook qua Clerk](#đăng-nhập-google--facebook-qua-clerk). |
 | Quản lý khách hàng & Liên hệ (Backend API v2) | `⏳ Chờ Mobile` | Backend đã tách gói `controllers/api/customer` & `chat`, mở API gom nhóm sẵn khách hàng của chủ tin (`GET /api/secure/seller/customers`) và gửi liên hệ an toàn (`POST /api/secure/properties/{propertyId}/inquiries`); giữ nguyên các endpoint `/interactions*` cũ để Flutter chưa gãy. Xem mục [Quản lý khách hàng & Liên hệ](#quản-lý-khách-hàng--liên-hệ). |
-| Chatbot AI | `⏳ Chờ Mobile` | Web đã chuyển sang SSE v2, hiển thị thẻ tin và hỗ trợ tham chiếu tin. Flutter còn chờ chuyển hợp đồng API. [Bàn giao chatbot cho Flutter](CHATBOT_MOBILE_HANDOFF.md) |
+| Chatbot AI | `⏳ Chờ Mobile` | Web đã chuyển sang SSE v2, hiển thị thẻ tin và hỗ trợ tham chiếu tin. Flutter còn chờ chuyển hợp đồng API. Xem mục [Chatbot AI](#chatbot-ai). |
 | Gửi lại tin bị từ chối | `⏳ Chờ Mobile` | Đã triển khai backend và web (`Lưu chỉnh sửa` tách với `Gửi lại để xét duyệt`). Xem mục [Gửi lại tin bị từ chối](#gửi-lại-tin-bị-từ-chối) bên dưới. |
 | Chi tiết tin của tôi | `⏳ Chờ Mobile` | Web mở chi tiết riêng cho chủ tin (`/seller/properties/{id}`) qua `GET /api/secure/properties/{id}/mine`. Xem mục [Chi tiết tin của tôi](#chi-tiết-tin-của-tôi). |
 | Liên hệ hỗ trợ | `⏳ Chờ Mobile` | Chân trang web & FAQ dùng `support@nhtr.id.vn` và số `0967 294 349`. Xem mục [Liên hệ hỗ trợ](#liên-hệ-hỗ-trợ). |
@@ -23,7 +23,7 @@ Danh sách **Tin đăng của tôi** từ `GET /api/secure/properties` trả tin
 - **Cập nhật**: 08/12/2026 — **Trạng thái Mobile**: `⏳ Chờ Mobile`
 - **Phạm vi**: Màn hình `/login`, `/register` và route callback `/sso-callback` trên Web; luồng OAuth ở Backend (`OAuthApiController`, `ClerkOAuthProvider`, `OAuthLoginServiceImpl`). Toàn bộ hệ thống **giữ nguyên JWT tự build** (`JwtUtils` / `JwtFilter`), chỉ dùng Clerk cho bước đăng nhập Google & Facebook rồi đổi sang JWT của hệ thống.
 - **Hành vi & Quy tắc nghiệp vụ**:
-  - Người dùng bấm **Google** hoặc **Facebook** trên `/login` hoặc `/register` → Clerk xử lý OAuth và redirect về `/sso-callback` → hoàn tất phiên Clerk → gọi `POST /api/auth/clerk` gửi `{ token: clerkSessionJwt }` để đổi lấy JWT tự build của Backend → lưu vào `session` → tự động gọi `clerk.signOut()` để đóng phiên Clerk tạm, tránh lệch trạng thái khi đăng xuất.
+  - Người dùng bấm **Google** hoặc **Facebook** trên `/login` hoặc `/register` → Clerk xử lý OAuth và redirect về `/sso-callback` (dùng `<HandleSSOCallback />` của `@clerk/react` v6 kèm `signInUrl="/login"`, `signUpUrl="/register"` trên `ClerkProvider` để xử lý transfer + protect-check ngay trong app, tránh nhảy sang `accounts.dev`) → hoàn tất phiên Clerk → gọi `POST /api/auth/clerk` gửi `{ token: clerkSessionJwt }` để đổi lấy JWT tự build của Backend → lưu vào `session` → tự động gọi `clerk.signOut()` để đóng phiên Clerk tạm, tránh lệch trạng thái khi đăng xuất.
   - Ở Backend: `ClerkOAuthProvider` xác thực chữ ký `RS256` bằng JWKS (cache 10 phút, tự refresh khi gặp `kid` mới), kiểm tra `exp`, `nbf`, `iss`, sau đó gọi `GET https://api.clerk.com/v1/users/{sub}` (bằng `CLERK_SECRET_KEY`) để lấy email chính, họ tên, ảnh đại diện và nhãn nhà cung cấp (`Google`/`Facebook`).
   - `OAuthLoginServiceImpl` tìm user theo `username` trước, nếu chưa thấy sẽ đối chiếu thêm theo `email` (`findEntityByIdentifier`): nếu tài khoản đã tồn tại và đang hoạt động (`status == 1`) thì đăng nhập vào đúng tài khoản đó; nếu bị khóa (`status != 1`) trả `403`; nếu chưa có thì tự tạo user mới với `ROLE_USER` và cấp JWT tự build.
   - Ngoại lệ: token trống/sai định dạng/hết hạn/chữ ký sai/thiếu cấu hình Clerk trả `401` (`InvalidOAuthTokenException`); nếu Web chưa cấu hình `VITE_CLERK_PUBLISHABLE_KEY`, ứng dụng vẫn chạy bình thường với đăng nhập tài khoản/mật khẩu và chỉ báo lỗi tiếng Việt khi bấm nút Google/Facebook.
@@ -58,7 +58,7 @@ Danh sách **Tin đăng của tôi** từ `GET /api/secure/properties` trả tin
   - `GET /api/secure/chat/conversations` & `GET /api/secure/chat/properties/{propertyId}/messages?partnerId=` (JWT): đọc danh sách hội thoại và lịch sử tin nhắn chat qua REST.
 - **Tệp tham chiếu**:
   - Backend Controllers: [SellerCustomerApiController.java](../../real-estate-backend/src/main/java/com/ndnt/controllers/api/customer/SellerCustomerApiController.java), [PropertyInquiryApiController.java](../../real-estate-backend/src/main/java/com/ndnt/controllers/api/customer/PropertyInquiryApiController.java), [ChatHistoryApiController.java](../../real-estate-backend/src/main/java/com/ndnt/controllers/api/chat/ChatHistoryApiController.java).
-  - Backend Services (Interfaces & Impls): [SellerCustomerService.java](../../real-estate-backend/src/main/java/com/ndnt/services/customer/SellerCustomerService.java) ([Impl](../../real-estate-backend/src/main/java/com/ndnt/services/impl/customer/SellerCustomerServiceImpl.java)), [PropertyInquiryService.java](../../real-estate-backend/src/main/java/com/ndnt/services/customer/PropertyInquiryService.java) ([Impl](../../real-estate-backend/src/main/java/com/ndnt/services/impl/customer/PropertyInquiryServiceImpl.java)), [ChatMessagingService.java](../../real-estate-backend/src/main/java/com/ndnt/services/chat/ChatMessagingService.java) ([Impl](../../real-estate-backend/src/main/java/com/ndnt/services/impl/chat/ChatMessagingServiceImpl.java)).
+  - Backend Services (Interfaces & Impls): [SellerCustomerService.java](../../real-estate-backend/src/main/java/com/ndnt/services/interfaces/customer/SellerCustomerService.java) ([Impl](../../real-estate-backend/src/main/java/com/ndnt/services/impl/customer/SellerCustomerServiceImpl.java)), [PropertyInquiryService.java](../../real-estate-backend/src/main/java/com/ndnt/services/interfaces/customer/PropertyInquiryService.java) ([Impl](../../real-estate-backend/src/main/java/com/ndnt/services/impl/customer/PropertyInquiryServiceImpl.java)), [ChatMessagingService.java](../../real-estate-backend/src/main/java/com/ndnt/services/interfaces/chat/ChatMessagingService.java) ([Impl](../../real-estate-backend/src/main/java/com/ndnt/services/impl/chat/ChatMessagingServiceImpl.java)).
   - Centralized Exceptions & Handlers: [AuthExceptionHandler.java](../../real-estate-backend/src/main/java/com/ndnt/controlleradvices/AuthExceptionHandler.java), [InvalidDataExceptionHandler.java](../../real-estate-backend/src/main/java/com/ndnt/controlleradvices/InvalidDataExceptionHandler.java), `controlleradvices/exceptions/*`.
 - **Việc cần thực hiện ở Flutter (`real_estate_frontend-mobile` — giai đoạn sau)**:
   - Thay `APIInteractionMixin.dart` và vòng lặp gom nhóm thủ công trong `lib/screens/seller/SellerCustomers.dart` bằng `CustomerRepository` gọi thẳng `GET /api/secure/seller/customers` và `POST /api/secure/properties/{propertyId}/inquiries` qua `ApiClient`.
@@ -66,6 +66,45 @@ Danh sách **Tin đăng của tôi** từ `GET /api/secure/properties` trả tin
 - **Kết quả kiểm tra**:
   - Đã kiểm tra: Toàn bộ test suite Backend (`mvn test`) đạt **294/294 tests pass (0 failures, 0 errors)**; thư mục `model/` không có bất kỳ thay đổi nào.
   - Chưa kiểm tra: Tích hợp giao diện Quản lý khách hàng trên `real_estate_frontend-web` (sẽ thực hiện khi dựng màn hình Seller Customers trên Web).
+
+## Chatbot AI
+
+- **Cập nhật**: 24/11/2026 — **Trạng thái Mobile**: `⏳ Chờ Mobile`
+- **Phạm vi**: Tích hợp Chatbot RAG SSE v2 giữa FastAPI AI service và client. Phần mobile chưa chuyển sang hợp đồng mới (`RagChatService.dart` và `RagChatModal.dart` vẫn sử dụng API cũ). Bộ lọc và thay đổi truy xuất phía máy chủ được dùng chung ngay khi AI service được triển khai.
+- **Hợp đồng API / Dữ liệu (đồng bộ với Web)**:
+  - Gửi `POST /api/chat-rag/v2/stream` tới AI service, header `Accept: text/event-stream` và body JSON:
+
+```json
+{
+  "question": "Cho tôi biết thêm về tin thứ 2",
+  "history": [
+    {
+      "role": "assistant",
+      "content": "Tôi tìm thấy hai tin phù hợp.",
+      "property_ids": ["101", "102"]
+    }
+  ]
+}
+```
+
+  - `question` tối đa 4.000 ký tự. Gửi tối đa 15 tin lịch sử đã hoàn tất, mỗi tin tối đa 12.000 ký tự, `role` là `user` hoặc `assistant`.
+  - `property_ids` tùy chọn. Với tin `assistant`, lấy ID theo thứ tự thẻ tin thực tế đã hiển thị (ví dụ trên tham chiếu ID `102`). AI kiểm tra lại trạng thái công khai và phiên bản dữ liệu; người dùng cũng có thể nhập `mã tin 102`.
+  - Flutter có thể tiếp tục dùng `http.Client.send`, giải mã UTF-8 liên tục qua các chunk và tách frame SSE bằng dòng trống (một frame có thể trải qua nhiều chunk).
+
+| Event | Payload | Xử lý trên mobile |
+| --- | --- | --- |
+| `delta` | `{"text":"…"}` | Nối vào phần trả lời đang hiển thị. |
+| `properties` | `{"items":[…]}` | Giữ tạm danh sách thẻ, gồm `property_id`, `title`, `price_vnd`, `area_m2`, `district`, `ward`, `type` dưới dạng chuỗi. |
+| `done` | `{}` | Xác nhận hoàn tất. Lưu câu trả lời và danh sách thẻ; điều hướng bằng `property_id`. |
+| `error` | `{"code":"unavailable","message":"…"}` | Hiển thị lỗi riêng. Loại câu trả lời dở và thẻ tạm khỏi lịch sử gửi API. |
+
+- **Việc cần thực hiện ở Flutter (`real_estate_frontend-mobile` — giai đoạn sau)**:
+  1. Chuyển URL của `RagChatService` sang v2. Phân biệt HTTP `400`/`422`, `401`, `429`, timeout, event `error` và EOF trước `done`. Với `429` có thể dùng `Retry-After`. Không tự phát lại một request đã bắt đầu stream.
+  2. Thêm nút **Dừng trả lời**, hủy request đang chạy khi xóa cuộc hội thoại hoặc đổi tài khoản. Chỉ lưu tin hợp lệ sau `done`. Tách dữ liệu theo tài khoản hoặc xóa khi đăng xuất vì key `rag_chat_history_v1` hiện dùng chung trên thiết bị.
+  3. Dùng metadata của event `properties` để dựng thẻ. Tái sử dụng màn chi tiết đã có, giữ các kiểm tra quyền ở màn đó. Gửi lại thứ tự ID của thẻ nếu muốn hỗ trợ câu nối tiếp như *tin thứ 2*.
+  4. Kiểm tra riêng các ca: thành công, không có kết quả, đổi thuê/mua và ngân sách, tin vừa ẩn, stream ngắt, dừng, xóa lịch sử và đổi tài khoản. Thử cả thiết bị/emulator lẫn URL triển khai thực tế.
+  5. Nếu bật `CHAT_GATEWAY_TOKEN` ở FastAPI, mobile cũng phải đi qua gateway được phép chuyển tiếp, không đưa token nội bộ vào APK. App có thể tiếp tục gọi `POST /api/chat-rag` và `POST /api/chat-rag/stream` trong giai đoạn chuyển đổi khi routing và quyền truy cập còn tương thích.
+- **Tệp tham chiếu**: [Báo cáo triển khai và benchmark web](../frontend/CHATBOT_WEB_IMPROVEMENTS.md) và [client web](../../real_estate_frontend-web/src/services/api/chat/chatApi.ts).
 
 ## Liên hệ hỗ trợ
 
@@ -117,4 +156,4 @@ Tuân thủ biểu mẫu đầy đủ tại [.agents/skills/web-to-mobile-handof
 4. **Tệp tham chiếu**: Liên kết tới tệp Web và Backend/AI vừa sửa.
 5. **Việc cần thực hiện ở Flutter**: Tệp hiện tại trong `real_estate_frontend-mobile/lib/...` và hướng đặt vào kiến trúc mới (`ApiClient` + `Repository` + `entities/` + State Controller, không thêm vào `lib/mixin/api/`).
 6. **Kết quả kiểm tra**: Ghi rõ kết quả `build`, `lint` và kịch bản kiểm thử đã chạy / chưa chạy.
-- *Lưu ý*: Với luồng lớn hoặc refactor kiến trúc lớn, tạo tệp riêng `docs/handoffs/<TEN_NGHIEP_VU>_MOBILE_HANDOFF.md` rồi dẫn link vào bảng **Các mục bàn giao** ở đầu tệp này.
+- *Lưu ý*: Toàn bộ các mục bàn giao Web → Mobile được quản lý tập trung trong tệp duy nhất `docs/handoffs/WEB_TO_MOBILE_HANDOFF.md` để dễ tra cứu và đối chiếu.

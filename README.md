@@ -27,7 +27,7 @@
 
 Tên repository chung: **`real-estate-platform`**, bao gồm frontend web, ứng dụng mobile, backend và dịch vụ AI.
 
-Tài liệu chatbot hiện hành ghi lại luồng Gemini, Qdrant, PostgreSQL, RabbitMQ và SSE v2 trên web. Xem [triển khai và benchmark chatbot](docs/frontend/CHATBOT_WEB_IMPROVEMENTS.md) và [bàn giao Flutter](docs/handoffs/CHATBOT_MOBILE_HANDOFF.md).
+Tài liệu chatbot hiện hành ghi lại luồng Gemini, Qdrant, PostgreSQL, RabbitMQ và SSE v2 trên web. Xem [triển khai và benchmark chatbot](docs/frontend/CHATBOT_WEB_IMPROVEMENTS.md) và [bàn giao Flutter](docs/handoffs/WEB_TO_MOBILE_HANDOFF.md#chatbot-ai).
 
 **Hệ Thống Quản Lý Bất Động Sản Đa Nền Tảng Tích Hợp Tư Vấn Thông Minh** là giải pháp nền tảng công nghệ bất động sản toàn diện (**PropTech Platform**) hiện đại, kết nối trực tiếp giữa người có nhu cầu mua bán/thuê bất động sản và môi giới/chủ sở hữu. Hệ thống được xây dựng trên kiến trúc hướng dịch vụ (**Microservices / Modular Distributed Architecture**) gồm:
 
