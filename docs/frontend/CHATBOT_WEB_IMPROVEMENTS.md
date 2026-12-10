@@ -1,6 +1,6 @@
 # Chatbot AI và frontend web
 
-Cập nhật ngày 24/11/2026. Phạm vi triển khai là FastAPI và frontend web. [Tài liệu chuyển sang Flutter](../handoffs/CHATBOT_MOBILE_HANDOFF.md) ghi lại hợp đồng và các ca cần kiểm tra khi quay lại mobile.
+Cập nhật ngày 24/11/2026. Phạm vi triển khai là FastAPI và frontend web. [Tài liệu chuyển sang Flutter](../handoffs/WEB_TO_MOBILE_HANDOFF.md#chatbot-ai) ghi lại hợp đồng và các ca cần kiểm tra khi quay lại mobile.
 
 ## Thay đổi
 
