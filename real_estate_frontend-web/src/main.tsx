@@ -8,7 +8,11 @@ import { clerkPublishableKey, isClerkEnabled } from './config/clerk'
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {isClerkEnabled ? (
-      <ClerkProvider publishableKey={clerkPublishableKey}>
+      <ClerkProvider
+        publishableKey={clerkPublishableKey}
+        signInUrl="/login"
+        signUpUrl="/register"
+      >
         <App />
       </ClerkProvider>
     ) : (

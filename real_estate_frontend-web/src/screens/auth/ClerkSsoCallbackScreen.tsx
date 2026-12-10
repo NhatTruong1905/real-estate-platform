@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AuthenticateWithRedirectCallback, useAuth, useClerk } from "@clerk/react";
+import { HandleSSOCallback, useAuth, useClerk } from "@clerk/react";
 import { useSearchParams } from "react-router-dom";
 import { Logo } from "../../components/brand/Logo";
 import { Link } from "../../components/ui/Navigation";
@@ -27,6 +27,7 @@ export function ClerkSsoCallbackPage() {
 
 function ClerkEnabledSsoCallback() {
   const [search] = useSearchParams();
+  const navigate = useNavigate();
   const isComplete = search.get("complete") === "1";
 
   if (!isComplete) {
@@ -36,9 +37,10 @@ function ClerkEnabledSsoCallback() {
           title="Đang xác thực tài khoản…"
           message="Vui lòng chờ trong giây lát, hệ thống đang hoàn tất đăng nhập."
         />
-        <AuthenticateWithRedirectCallback
-          signInForceRedirectUrl="/sso-callback?complete=1"
-          signUpForceRedirectUrl="/sso-callback?complete=1"
+        <HandleSSOCallback
+          navigateToApp={() => navigate("/sso-callback?complete=1", { replace: true })}
+          navigateToSignIn={() => navigate("/login", { replace: true })}
+          navigateToSignUp={() => navigate("/register", { replace: true })}
         />
       </>
     );

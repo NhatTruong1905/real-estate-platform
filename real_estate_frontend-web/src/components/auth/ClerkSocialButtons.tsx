@@ -43,6 +43,10 @@ function ClerkEnabledSocialButtons({
 
   async function handleSocialLogin(strategy: SocialStrategy) {
     if (disabled || loadingStrategy || fetchStatus === "fetching") return;
+    if (!clerk.loaded) {
+      onError("Dịch vụ đăng nhập đang tải. Nếu chờ quá lâu, hãy tắt Brave Shields / trình chặn quảng cáo cho trang này.");
+      return;
+    }
     onError("");
     setLoadingStrategy(strategy);
 
@@ -135,6 +139,7 @@ function SocialButtonsView({
           <span>{loadingStrategy === "oauth_facebook" ? "Đang chuyển hướng…" : "Facebook"}</span>
         </button>
       </div>
+      <div id="clerk-captcha" />
     </div>
   );
 }
