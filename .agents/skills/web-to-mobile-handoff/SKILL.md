@@ -11,13 +11,11 @@ Skill này cung cấp quy trình và biểu mẫu chuẩn để đồng bộ ngh
 
 ### Chế độ A — Ghi nhận bàn giao khi làm Web / Backend / AI (Mặc định hiện tại)
 1. Đọc [docs/handoffs/WEB_TO_MOBILE_HANDOFF.md](../../../docs/handoffs/WEB_TO_MOBILE_HANDOFF.md) để kiểm tra xem nghiệp vụ vừa sửa đã có mục bàn giao hay chưa.
-2. Quyết định nơi lưu:
-   - **Cập nhật nhỏ/vừa**: Sửa hoặc thêm mục trực tiếp trong `WEB_TO_MOBILE_HANDOFF.md` và cập nhật dòng tương ứng ở bảng **Các mục bàn giao** lên đầu hoặc đúng trạng thái `⏳ Chờ Mobile` (hoặc `➖ Chỉ Web / Admin` nếu không áp dụng cho Mobile).
-   - **Nghiệp vụ lớn / Luồng phức tạp / Thay đổi hợp đồng API lớn**: Tạo/cập nhật tệp riêng `docs/handoffs/<TEN_NGHIEP_VU>_MOBILE_HANDOFF.md` theo biểu mẫu mục 2 bên dưới, rồi dẫn link ngắn gọn vào bảng tổng trong `WEB_TO_MOBILE_HANDOFF.md`.
+2. Sửa hoặc thêm mục trực tiếp trong `WEB_TO_MOBILE_HANDOFF.md` theo biểu mẫu mục 2 bên dưới, và cập nhật dòng tương ứng ở bảng **Các mục bàn giao** lên đầu hoặc đúng trạng thái `⏳ Chờ Mobile` (hoặc `➖ Chỉ Web / Admin` nếu không áp dụng cho Mobile). Không tách thêm tệp lẻ trong `docs/handoffs/`.
 3. Không sửa mã nguồn trong `real_estate_frontend-mobile/` nếu người dùng không yêu cầu.
 
 ### Chế độ B — Triển khai trên Flutter Mobile từ tài liệu bàn giao (Giai đoạn sau)
-1. Mở `docs/handoffs/WEB_TO_MOBILE_HANDOFF.md`, lọc các mục đang `⏳ Chờ Mobile` thuộc phạm vi người dùng yêu cầu và đọc tệp chuyên biệt `*_MOBILE_HANDOFF.md` (nếu có).
+1. Mở `docs/handoffs/WEB_TO_MOBILE_HANDOFF.md` và lọc các mục đang `⏳ Chờ Mobile` thuộc phạm vi người dùng yêu cầu.
 2. Mở đối chiếu các tệp Web và Backend được dẫn link trong mục bàn giao để nắm chính xác DTO, mã lỗi và edge-cases.
 3. Triển khai trên `real_estate_frontend-mobile` theo kiến trúc mở rộng:
    - Gọi mạng qua `lib/core/network/api_client.dart` + `Repository` (không thêm hàm vào `lib/mixin/api/`).
@@ -30,10 +28,10 @@ Skill này cung cấp quy trình và biểu mẫu chuẩn để đồng bộ ngh
 
 ### A. Dòng trong bảng tổng tại `WEB_TO_MOBILE_HANDOFF.md`
 ```markdown
-| <Tên nghiệp vụ> | `⏳ Chờ Mobile` | <Tóm tắt 1 câu về thay đổi mới nhất & link tới mục bên dưới hoặc tệp *_MOBILE_HANDOFF.md> |
+| <Tên nghiệp vụ> | `⏳ Chờ Mobile` | <Tóm tắt 1 câu về thay đổi mới nhất & link anchor tới mục bên dưới> |
 ```
 
-### B. Khung nội dung chi tiết (trong `WEB_TO_MOBILE_HANDOFF.md` hoặc `*_MOBILE_HANDOFF.md`)
+### B. Khung nội dung chi tiết (trong `WEB_TO_MOBILE_HANDOFF.md`)
 ```markdown
 ## <Tên nghiệp vụ>
 

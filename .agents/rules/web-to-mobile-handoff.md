@@ -16,15 +16,14 @@ Trước khi kết thúc **bất kỳ lượt làm việc nào** có một trong
 
 ## 2. Cấu trúc lưu trữ trong `docs/handoffs/`
 
-- **Tệp điều phối trung tâm**: [docs/handoffs/WEB_TO_MOBILE_HANDOFF.md](../../docs/handoffs/WEB_TO_MOBILE_HANDOFF.md).
+- **Tệp bàn giao duy nhất**: [docs/handoffs/WEB_TO_MOBILE_HANDOFF.md](../../docs/handoffs/WEB_TO_MOBILE_HANDOFF.md).
   - Bảng **Các mục bàn giao** ở đầu tệp theo dõi trạng thái từng nghiệp vụ bằng nhãn chuẩn:
     - `⏳ Chờ Mobile`: Đã xong trên Web/Backend, chờ triển khai trên Flutter.
     - `🔄 Đang làm Mobile`: Đang chuyển đổi sang Flutter.
     - `✅ Đã đồng bộ`: Cả Web và Flutter đã khớp nghiệp vụ & kiểm tra xong.
     - `➖ Chỉ Web / Admin`: Thay đổi riêng cho Admin SSR hoặc bố cục riêng của Web, Mobile không cần làm.
-- **Nguyên tắc chống phình to tài liệu**:
-  - **Thay đổi nhỏ/vừa**: Cập nhật trực tiếp vào mục nghiệp vụ tương ứng trong `WEB_TO_MOBILE_HANDOFF.md` (nếu nghiệp vụ đã tồn tại thì cập nhật tại chỗ, giữ lịch sử gọn gàng, không tạo mục trùng).
-  - **Nghiệp vụ lớn / Luồng nhiều bước / Refactor hợp đồng lớn** (ví dụ: Chatbot SSE, Wizard đăng/sửa tin, Auth/OAuth + chuẩn lỗi `ProblemDetail`, Live Chat STOMP): Tạo hoặc cập nhật tệp chuyên biệt `docs/handoffs/<TEN_NGHIEP_VU>_MOBILE_HANDOFF.md` rồi đặt liên kết tóm tắt vào bảng tổng của `WEB_TO_MOBILE_HANDOFF.md`.
+- **Nguyên tắc cập nhật gọn gàng**:
+  - Cập nhật trực tiếp vào mục nghiệp vụ tương ứng trong `WEB_TO_MOBILE_HANDOFF.md` (nếu nghiệp vụ đã tồn tại thì cập nhật tại chỗ, giữ lịch sử gọn gàng, không tạo mục trùng và không tách thêm tệp lẻ trong `docs/handoffs/`).
 
 ## 3. Nội dung bắt buộc cho mỗi mục bàn giao
 
@@ -38,6 +37,6 @@ Mỗi mục cập nhật phải trả lời ngắn gọn, đủ ý 6 điểm sau
 
 ## 4. Quy trình khi quay lại làm Mobile (giai đoạn sau)
 
-1. Đọc bảng tổng hợp tại `docs/handoffs/WEB_TO_MOBILE_HANDOFF.md` và tệp `*_MOBILE_HANDOFF.md` của nghiệp vụ cần làm.
+1. Đọc bảng tổng hợp và các mục liên quan tại `docs/handoffs/WEB_TO_MOBILE_HANDOFF.md`.
 2. Đối chiếu với tệp nguồn Web và API thực tế được dẫn link trong mục bàn giao.
 3. Sau khi triển khai và kiểm tra xong trên Flutter, cập nhật lại trạng thái mục đó sang `✅ Đã đồng bộ` kèm ghi chú tệp Flutter đã sửa và kết quả kiểm tra.
