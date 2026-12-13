@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth, useClerk, useSignIn } from "@clerk/react";
 import {
   CLERK_OAUTH_RETURN_TO_KEY,
@@ -22,7 +22,7 @@ export function ClerkSocialButtons(props: ClerkSocialButtonsProps) {
         disabled={Boolean(props.disabled)}
         loadingStrategy={null}
         onSelect={() => {
-          props.onError("Tính năng đăng nhập Google/Facebook chưa được cấu hình (thiếu VITE_CLERK_PUBLISHABLE_KEY).");
+          props.onError("Đăng nhập Google/Facebook hiện chưa khả dụng. Vui lòng đăng nhập bằng tài khoản và mật khẩu.");
         }}
       />
     );
@@ -36,18 +36,27 @@ function ClerkEnabledSocialButtons({
   saveProperty,
   onError,
 }: ClerkSocialButtonsProps) {
-  const { signIn, fetchStatus } = useSignIn();
-  const { isSignedIn } = useAuth();
+  const { signIn } = useSignIn();
+  const { isLoaded } = useAuth();
   const clerk = useClerk();
+  const submitting = useRef(false);
   const [loadingStrategy, setLoadingStrategy] = useState<SocialStrategy | null>(null);
+  const [redirectDelayed, setRedirectDelayed] = useState(false);
+
+  useEffect(() => {
+    if (!loadingStrategy) return;
+    const timer = window.setTimeout(() => {
+      setRedirectDelayed(true);
+      onError("Kết nối đăng nhập mất nhiều thời gian. Vui lòng tải lại trang và thử lại.");
+    }, 20_000);
+    return () => window.clearTimeout(timer);
+  }, [loadingStrategy, onError]);
 
   async function handleSocialLogin(strategy: SocialStrategy) {
-    if (disabled || loadingStrategy || fetchStatus === "fetching") return;
-    if (!clerk.loaded) {
-      onError("Dịch vụ đăng nhập đang tải. Nếu chờ quá lâu, hãy tắt Brave Shields / trình chặn quảng cáo cho trang này.");
-      return;
-    }
+    if (disabled || submitting.current || !isLoaded) return;
     onError("");
+    submitting.current = true;
+    setRedirectDelayed(false);
     setLoadingStrategy(strategy);
 
     try {
@@ -63,8 +72,15 @@ function ClerkEnabledSocialButtons({
         sessionStorage.removeItem(CLERK_OAUTH_SAVE_PROPERTY_KEY);
       }
 
-      if (isSignedIn) {
-        await clerk.signOut();
+      if (clerk.session) {
+        // Keep navigation here: the default sign-out redirect would interrupt OAuth.
+        await clerk.signOut(() => Promise.resolve());
+      }
+
+      const resetResult = await signIn.reset();
+      if (resetResult.error) {
+        onError("Không thể bắt đầu đăng nhập. Vui lòng tải lại trang và thử lại.");
+        return;
       }
 
       const origin = window.location.origin;
@@ -76,30 +92,30 @@ function ClerkEnabledSocialButtons({
 
       if (result.error) {
         const providerName = strategy === "oauth_google" ? "Google" : "Facebook";
-        onError(
-          result.error.longMessage ||
-            result.error.message ||
-            `Không thể bắt đầu đăng nhập bằng ${providerName}. Vui lòng thử lại.`,
-        );
-        setLoadingStrategy(null);
+        onError(`Không thể đăng nhập bằng ${providerName}. Vui lòng thử lại.`);
       }
-    } catch (error) {
+    } catch {
       const providerName = strategy === "oauth_google" ? "Google" : "Facebook";
-      onError(
-        error instanceof Error
-          ? error.message
-          : `Không thể kết nối đăng nhập ${providerName}. Vui lòng thử lại.`,
-      );
+      onError(`Không thể kết nối đăng nhập ${providerName}. Vui lòng thử lại.`);
+    } finally {
+      submitting.current = false;
       setLoadingStrategy(null);
     }
   }
 
   return (
-    <SocialButtonsView
-      disabled={Boolean(disabled) || fetchStatus === "fetching"}
-      loadingStrategy={loadingStrategy}
-      onSelect={handleSocialLogin}
-    />
+    <>
+      <SocialButtonsView
+        disabled={Boolean(disabled) || !isLoaded}
+        loadingStrategy={loadingStrategy}
+        onSelect={handleSocialLogin}
+      />
+      {redirectDelayed && (
+        <button type="button" className="button button-primary full" onClick={() => window.location.reload()}>
+          Tải lại trang đăng nhập
+        </button>
+      )}
+    </>
   );
 }
 
