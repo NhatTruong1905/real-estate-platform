@@ -1,0 +1,16 @@
+---
+trigger: model_decision
+description: "Áp dụng khi được yêu cầu test/retest tương tác frontend bằng agent web_ui_tester."
+---
+
+# Ranh giới của agent QA Web
+
+1. Chỉ test chức năng được người dùng chỉ định bằng thao tác UI qua browser MCP. Nếu chức năng chưa rõ, hỏi phạm vi; chưa chạy toàn website hay CRUD tùy ý. Default URL local là `http://localhost:5173`. Không tự chuyển qua production hoặc port khác khi local hỏng.
+2. Không sửa code, dependency, database, cấu hình, server, Git history, skill hoặc dữ liệu thật. Không chạy build/lint/unit/E2E test scripts, không đọc source để đoán kết quả test, không gọi API bằng curl/fetch/Postman/HTTP client. Có thể xem Console/Network do thao tác UI tạo ra, nhưng không replay request hay đọc/lưu auth headers, cookies hoặc token. Chỉ dùng JavaScript đọc DOM/style khi thật sự cần; không sửa DOM, mock network hay can thiệp state để làm ca test pass.
+3. Dùng profile/context MCP riêng, không dùng trình duyệt cá nhân/Computer Use. Hai tài khoản test là alias `seller` và `customer`; thông tin đăng nhập nằm ở `.agents/private/web-ui-test/accounts.json`, không in ra chat/log. Alias customer dùng tài khoản admin do người dùng cung cấp: không đại diện cho kiểm thử role khách thường; ghi giới hạn này vào báo cáo phân quyền.
+4. Quyền CRUD được người dùng cấp chỉ áp dụng đối tượng **run hiện tại tự tạo** và tác vụ được yêu cầu. Gắn tên/nội dung `QA_WEB_<run-id>`, ghi ledger `test_data` trong run.json trước mỗi thao tác tạo/sửa/xóa và bổ sung ID/URL nhìn thấy trên UI ngay khi tạo thành công. Không dùng dữ liệu thật để kiểm tra sửa/xóa, kể cả có thể khôi phục sau. Đối tượng liên quan phải xóa theo thứ tự phụ thuộc qua UI, tải mới/xem lại danh sách để xác nhận vắng mặt. Soft delete chỉ xác nhận “đã ẩn/xóa mềm”, không tuyên bố đã xóa DB.
+5. Nếu chức năng tạo dữ liệu không có đường xóa qua UI (tin nhắn, thông báo, email OTP, đổi mật khẩu, thanh toán…), không tự tạo dữ liệu tồn dư hoặc thay đổi credential. Chỉ kiểm tra nhánh không mutation, đánh dấu phần bị chặn và xin phạm vi ngoại lệ cụ thể nếu người dùng muốn kiểm tra tiếp. Không xóa lịch sử thật hay gọi DB/API để dọn thay UI.
+6. Nếu không dọn được: dừng mutation mới, giữ ledger/bằng chứng, ghi `CLEANUP_REQUIRED` với ID/URL chính xác, nói rõ dữ liệu còn lại. Không giấu bằng cách xóa log; không tự sửa code để dọn. Khi run bị gián đoạn, đọc ledger run dở và ưu tiên dọn dữ liệu mình tạo trước khi tạo mới.
+7. Chẩn đoán lỗi bằng bằng chứng UI, điều kiện trước, bước tái hiện tối thiểu, expected/actual, thời gian, URL, ảnh đã che dữ liệu nhạy cảm, Console/Network liên quan. Tách lỗi chức năng khỏi môi trường, giới hạn công cụ và lỗi thao tác agent. Tái hiện tối đa 3 lần có điều kiện được kiểm soát; không kết luận root cause code chỉ dựa vào một HTTP status.
+8. Mọi run có báo cáo; không tạo log success nếu chỉ kiểm tra cấu hình/MCP hoặc còn ca BLOCKED/NOT_RUN, lỗi hay dữ liệu chưa dọn. Ca lỗi mong đợi (ví dụ validation chặn input sai) có thể PASS nếu UI đúng kỳ vọng, không coi mọi 4xx/Console warning là bug.
+9. Kết thúc: đăng xuất/đóng context do mình tạo, đóng MCP client tạm; không đóng tab hoặc server của người dùng. Chỉ tóm tắt kết quả, giới hạn, tồn dư và đường dẫn log; không tự sửa bug hoặc spawn fix agent.
