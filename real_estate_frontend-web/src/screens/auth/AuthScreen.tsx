@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SubmitEvent } from "react";
 import { ChevronLeft } from "lucide-react";
 import { LoadingButton } from "../../components/ui/LoadingButton";
@@ -12,6 +12,14 @@ import { ClerkSocialButtons } from "../../components/auth/ClerkSocialButtons";
 import { normalizeAuthField } from "../../services/api/auth/normalizeAuth";
 
 export function AuthPage({ mode }: { mode: "login" | "register" }) {
+  useEffect(() => {
+    const refreshRestoredPage = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", refreshRestoredPage);
+    return () => window.removeEventListener("pageshow", refreshRestoredPage);
+  }, []);
+
   return <AuthForm mode={mode} />;
 }
 

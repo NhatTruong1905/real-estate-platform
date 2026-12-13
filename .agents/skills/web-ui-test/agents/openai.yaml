@@ -1,0 +1,6 @@
+interface:
+  display_name: "Web UI Tester"
+  short_description: "Test tương tác web qua MCP và ghi báo cáo QA"
+  default_prompt: "Dùng $web-ui-test để kiểm thử chức năng tôi chỉ định qua giao diện, dọn dữ liệu test và ghi log."
+policy:
+  allow_implicit_invocation: true

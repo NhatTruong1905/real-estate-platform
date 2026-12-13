@@ -4,16 +4,19 @@ import {
   CircleUserRound,
   House,
   Upload,
+  MessageCircle,
 } from "lucide-react";
 import { Link, NavLink } from "../components/ui/Navigation";
 import { RouteContent } from "../components/ui/RouteContent";
 import { Logo } from "../components/brand/Logo";
+import { ChatNotifications } from "../features/live-chat/ChatNotifications";
 
 const sellerNavigation = [
   { to: "/seller/overview", label: "Tổng quan", icon: Building2 },
   { to: "/seller/properties", label: "Tin đăng", icon: House },
   { to: "/seller/post", label: "Đăng tin mới", icon: Upload },
   { to: "/seller/customers", label: "Khách hàng", icon: CircleUserRound },
+  { to: "/seller/messages", label: "Tin nhắn", icon: MessageCircle },
 ];
 
 export function SellerLayout() {
@@ -38,6 +41,7 @@ export function SellerLayout() {
         </Link>
       </aside>
       <main className="seller-main">
+        <div className="seller-chat-tools"><ChatNotifications /></div>
         <RouteContent />
       </main>
     </div>

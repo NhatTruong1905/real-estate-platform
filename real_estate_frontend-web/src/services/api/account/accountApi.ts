@@ -28,8 +28,8 @@ export const accountApi = {
     window.dispatchEvent(new Event("profile-change"));
     return response.data;
   },
-  async getProfile(): Promise<UserProfile> {
-    const response = await request<ApiEnvelope<UserProfile>>("/secure/profile");
+  async getProfile(signal?: AbortSignal): Promise<UserProfile> {
+    const response = await request<ApiEnvelope<UserProfile>>("/secure/profile", { signal });
     if (!response.data) throw new Error("Không tải được hồ sơ.");
     return response.data;
   },

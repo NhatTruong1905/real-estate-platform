@@ -26,3 +26,10 @@ Tương thích tự động cho cả **Antigravity** và **Codex**:
 - **Skills chuyên dụng trong dự án**:
   - [.agents/skills/web-to-mobile-handoff/SKILL.md](.agents/skills/web-to-mobile-handoff/SKILL.md): Biểu mẫu chuẩn để ghi nhận hoặc rà soát bàn giao Web → Mobile.
   - `.agents/skills/impeccable/` & `.agents/skills/ui-ux-pro-max/`: Thiết kế, rà soát và tinh chỉnh giao diện UI/UX.
+
+## 3. Agent kiểm thử tương tác Web (chỉ chạy theo yêu cầu)
+
+- Khi người dùng nói “chạy test giúp tôi chức năng …”, “test giao diện …”, “retest …” hoặc gọi skill `web-ui-test`, dùng agent `web_ui_tester` của nền tảng hiện tại: [Codex](.codex/agents/web_ui_tester.toml) hoặc [Antigravity](.agents/agents/web_ui_tester.md). Nếu runtime chưa có role riêng, đọc tệp role rồi truyền các chỉ dẫn đó cho subagent thường; nếu không có delegation, thực hiện cùng quy trình trong phiên hiện tại. Không cần mở nền tảng còn lại. Không tự chạy QA chỉ vì vừa sửa code.
+- Bắt buộc đọc [.agents/rules/web-ui-testing.md](.agents/rules/web-ui-testing.md) và [.agents/skills/web-ui-test/SKILL.md](.agents/skills/web-ui-test/SKILL.md). Quy tắc này giới hạn agent ở browser MCP, không Computer Use, không API test, không code test và không tự sửa lỗi.
+- Chỉ ghi log/bằng chứng trong `docs/ui-test-reports/` và runtime tạm tại `.agents/private/web-ui-test/`. Tài khoản local bị Git bỏ qua. Không thay đổi tệp ứng dụng hoặc dừng/khởi động server trong lượt QA nếu người dùng chưa yêu cầu riêng.
+- Mỗi lần chạy có báo cáo ngày giờ Việt Nam, ghi rõ coverage, lỗi/bằng chứng hoặc thành công và kết quả dọn dữ liệu. CRUD chỉ trên dữ liệu do run tạo, không thao tác dữ liệu thật. Xem [hướng dẫn báo cáo](docs/ui-test-reports/README.md).

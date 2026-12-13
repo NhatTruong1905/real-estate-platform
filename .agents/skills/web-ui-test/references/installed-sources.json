@@ -1,0 +1,38 @@
+[
+  {
+    "name": "systematic-debugging",
+    "repository": "obra/superpowers",
+    "path": "skills/systematic-debugging",
+    "commit": "522986dabe61efd8bee711a6ffe30df679cf6195"
+  },
+  {
+    "name": "browser-qa",
+    "repository": "narailabs/claude-browser-qa",
+    "path": "skills/browser-qa",
+    "commit": "0ff41a49fcb58276970aeec587a02bc578a44527"
+  },
+  {
+    "name": "e2e-testing",
+    "repository": "sickn33/antigravity-awesome-skills",
+    "path": "skills/e2e-testing",
+    "commit": "a947cc0ec602c3a581914d2ec122cad74d6f5087"
+  },
+  {
+    "name": "browser-testing-with-devtools",
+    "repository": "addyosmani/agent-skills",
+    "path": "skills/browser-testing-with-devtools",
+    "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488"
+  },
+  {
+    "name": "api-test-suite-builder",
+    "repository": "alirezarezvani/claude-skills",
+    "path": "engineering/skills/api-test-suite-builder",
+    "commit": "40b19f35dbeb989f87fae219f700cbc7af635a61"
+  },
+  {
+    "name": "bug-reproduction",
+    "repository": "petrkindlmann/qa-skills",
+    "path": "skills/bug-reproduction",
+    "commit": "5087a3461d49da76b1e794d9b0bfbd23f38dc75b"
+  }
+]

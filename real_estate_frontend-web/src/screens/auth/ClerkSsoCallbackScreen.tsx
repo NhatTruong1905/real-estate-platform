@@ -53,28 +53,29 @@ function ClerkTokenExchange() {
   const navigate = useNavigate();
   const { isLoaded, isSignedIn, getToken } = useAuth();
   const clerk = useClerk();
-  const exchanged = useRef(false);
+  const exchange = useRef<Promise<string> | null>(null);
   const [completed, setCompleted] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn || exchanged.current) return;
+    if (!exchange.current && (!isLoaded || !isSignedIn)) return;
 
-    exchanged.current = true;
     let active = true;
 
-    (async () => {
-      try {
+    // Reuse the same operation when StrictMode replays the effect or Clerk
+    // updates its session. Each effect subscribes with its own cleanup flag.
+    if (!exchange.current) {
+      exchange.current = (async () => {
         const clerkToken = await getToken();
         if (!clerkToken) {
           throw new Error("Không lấy được mã xác thực từ Clerk. Vui lòng thử lại.");
         }
 
         await authApi.loginWithClerk(clerkToken);
-        if (active) setCompleted(true);
+        setCompleted(true);
 
         try {
-          await clerk.signOut();
+          await clerk.signOut(() => Promise.resolve());
         } catch {
           void 0;
         }
@@ -92,10 +93,15 @@ function ClerkTokenExchange() {
           }
         }
 
-        if (active) {
-          navigate(returnTo, { replace: true });
-        }
-      } catch (err) {
+        return returnTo;
+      })();
+    }
+
+    exchange.current.then(
+      (returnTo) => {
+        if (active) navigate(returnTo, { replace: true });
+      },
+      (err: unknown) => {
         if (active) {
           setError(
             err instanceof Error
@@ -103,8 +109,8 @@ function ClerkTokenExchange() {
               : "Đăng nhập không thành công. Vui lòng thử lại.",
           );
         }
-      }
-    })();
+      },
+    );
 
     return () => {
       active = false;
