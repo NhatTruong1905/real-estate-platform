@@ -52,9 +52,9 @@ export const sellerApi = {
       );
     return response.data;
   },
-  async listMyProperties(): Promise<Property[]> {
+  async listMyProperties(signal?: AbortSignal): Promise<Property[]> {
     const response =
-      await request<ApiEnvelope<Property[]>>("/secure/properties");
+      await request<ApiEnvelope<Property[]>>("/secure/properties", { signal });
     return response.data || [];
   },
   listMyPropertiesPage(page = 1, limit = 6): Promise<PropertyPage> {
