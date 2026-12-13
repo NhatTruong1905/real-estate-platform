@@ -5,9 +5,12 @@ import { usePropertyDetail } from "../../hooks/usePropertyDetail";
 import { PropertyGallery } from "../../components/property/PropertyGallery";
 import { State } from "../../components/ui/State";
 import { formatDate, formatMoney, statusLabel } from "../../utils/format";
+import { useChat } from "../../features/live-chat/context";
+import { chatHref } from "../../features/live-chat/api";
 
 export function PropertyDetailPage({ owned = false }: { owned?: boolean }) {
   const { id = "" } = useParams();
+  const chat = useChat();
   const { property, error } = usePropertyDetail(id, owned);
   const backTo = owned ? "/seller/properties" : "/properties";
   if (error)
@@ -163,9 +166,9 @@ export function PropertyDetailPage({ owned = false }: { owned?: boolean }) {
                 <Phone /> Chưa có số điện thoại
               </button>
             )}
-            <Link className="button button-secondary full" to="/messages">
+            {property.userId && property.userId !== chat.profile?.id ? <Link className="button button-secondary full" to={chatHref(false, property.id, property.userId)}>
               <MessageCircle /> Mở tin nhắn
-            </Link>
+            </Link> : property.userId === chat.profile?.id ? <Link className="button button-secondary full" to="/seller/customers">Xem khách quan tâm</Link> : <p>Chưa thể mở chat với chủ tin này.</p>}
             <small>Hãy xác minh thông tin trước khi thực hiện giao dịch.</small>
           </aside>}
         </div>

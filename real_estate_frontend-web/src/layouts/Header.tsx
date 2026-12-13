@@ -8,6 +8,7 @@ import { favoriteApi } from "../services/api/favorite/favoriteApi";
 import { Logo } from "../components/brand/Logo";
 import { useAuthenticated } from "../hooks/useAuthenticated";
 import type { UserProfile } from "../types";
+import { ChatNotifications } from "../features/live-chat/ChatNotifications";
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -99,6 +100,7 @@ export function Header() {
           <NavLink to="/faq" onClick={closeNavigation}>Hỗ trợ</NavLink>
         </nav>
         <div className="header-actions">
+          <ChatNotifications />
           <Link className="icon-button" to="/saved" aria-label="Tin đã lưu">
             <Bookmark />
           </Link>

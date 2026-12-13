@@ -1,24 +1,16 @@
-import { MessageCircle, Sparkles } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 import { Link } from "../../components/ui/Navigation";
 import { State } from "../../components/ui/State";
 
 export function SimplePage({
   type,
 }: {
-  type: "forgot" | "messages" | "customers";
+  type: "messages";
 }) {
   const content = {
-    forgot: [
-      "Khôi phục tài khoản",
-      "Luồng OTP sẽ kết nối với các endpoint khôi phục hiện có.",
-    ],
     messages: [
       "Tin nhắn",
       "Kết nối chat thời gian thực đang chờ hoàn thiện hợp đồng WebSocket.",
-    ],
-    customers: [
-      "Khách hàng quan tâm",
-      "Danh sách được hiển thị khi dữ liệu interaction được kết nối.",
     ],
   }[type];
   return (
@@ -30,7 +22,7 @@ export function SimplePage({
           <p>{content[1]}</p>
         </div>
         <State
-          icon={type === "messages" ? <MessageCircle /> : <Sparkles />}
+          icon={<MessageCircle />}
           title="Đang chuẩn bị nội dung"
           text="Khu vực này được giữ trung thực với trạng thái tích hợp hiện tại, không dùng dữ liệu minh họa thay cho dữ liệu thật."
           action={
