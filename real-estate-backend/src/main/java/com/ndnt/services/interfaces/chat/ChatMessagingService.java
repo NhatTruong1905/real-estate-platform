@@ -14,7 +14,9 @@ public interface ChatMessagingService {
             String partnerFullname,
             String partnerAvatar,
             String lastMessage,
-            Date lastMessageAt
+            Date lastMessageAt,
+            Integer lastMessageId,
+            Integer lastSenderId
     ) {
     }
 

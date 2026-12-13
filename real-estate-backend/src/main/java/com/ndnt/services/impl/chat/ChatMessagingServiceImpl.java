@@ -75,7 +75,9 @@ public class ChatMessagingServiceImpl implements ChatMessagingService {
                             ? partner.getFullname() : partner.getUsername(),
                     partner.getAvatar(),
                     row.getMessage(),
-                    row.getCreatedDate()
+                    row.getCreatedDate(),
+                    row.getId(),
+                    row.getSender().getId()
             ));
         }
         return List.copyOf(conversations.values());
