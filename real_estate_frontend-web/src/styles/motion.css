@@ -37,7 +37,7 @@
 ::view-transition-group(seller-nav-indicator) { animation-duration: 420ms; }
 ::view-transition-group(seller-navigation) { z-index: 1; }
 ::view-transition-group(seller-nav-indicator) { z-index: 2; }
-::view-transition-group(seller-nav-overview), ::view-transition-group(seller-nav-properties), ::view-transition-group(seller-nav-post), ::view-transition-group(seller-nav-customers) { z-index: 3; }
+::view-transition-group(seller-nav-overview), ::view-transition-group(seller-nav-properties), ::view-transition-group(seller-nav-post), ::view-transition-group(seller-nav-customers), ::view-transition-group(seller-nav-messages) { z-index: 3; }
 ::view-transition-group(chat-widget) { z-index: 4; }
 @keyframes page-fade-out { to { opacity: 0; } }
 @keyframes page-fade-in { from { opacity: 0; } to { opacity: 1; } }

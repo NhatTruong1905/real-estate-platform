@@ -18,6 +18,7 @@
 | Liên hệ hỗ trợ | `⏳ Chờ Mobile` | Chân trang web & FAQ dùng `support@nhtr.id.vn` và số `0967 294 349`. Xem mục [Liên hệ hỗ trợ](#liên-hệ-hỗ-trợ). |
 | Thứ tự danh sách tin | `⏳ Chờ Mobile` | `GET /api/secure/properties` xếp theo thời điểm sửa mới nhất; `GET /api/properties` xếp theo ID giảm dần. Flutter giữ nguyên thứ tự trả về từ API. |
 | Điều hướng form duyệt Admin | `➖ Chỉ Web / Admin` | Nút **Lưu bài đăng** ở trang quản trị SSR đưa về `/admin/properties-list` khi thành công, giữ form khi lỗi `409`. Không ảnh hưởng Flutter. |
+| Hiển thị menu seller khi chuyển trang | `➖ Chỉ Web / Admin` | Mục Tin nhắn dùng cùng lớp View Transition như bốn mục còn lại để tránh nháy khi chuyển trang. Xem [Hiển thị menu seller khi chuyển trang](#hiển-thị-menu-seller-khi-chuyển-trang). |
 
 Danh sách **Tin đăng của tôi** từ `GET /api/secure/properties` trả tin theo thời gian chỉnh sửa mới nhất trước, cả khi có và không có phân trang. Tin chưa chỉnh sửa dùng ngày đăng. Nếu trùng thời điểm, ID lớn hơn đứng trước. API công khai `GET /api/properties` dùng cho trang chủ trả tin đã công khai theo ID giảm dần. Flutter có thể giữ thứ tự trả về từ hai API, kể cả khi ghép các trang.
 
@@ -98,6 +99,16 @@ Danh sách **Tin đăng của tôi** từ `GET /api/secure/properties` trả tin
 - **Tệp tham chiếu**: [SellerOverviewScreen.tsx](../../real_estate_frontend-web/src/screens/seller/SellerOverviewScreen.tsx), [useSellerOverview.ts](../../real_estate_frontend-web/src/hooks/useSellerOverview.ts), [sellerApi.ts](../../real_estate_frontend-web/src/services/api/seller/sellerApi.ts), [SellerCustomerApiController.java](../../real-estate-backend/src/main/java/com/ndnt/controllers/api/customer/SellerCustomerApiController.java).
 - **Việc cần làm trên Flutter**: Đồng bộ `lib/screens/seller/seller_overview/seller_overview_view.dart`, `seller_overview_sections.dart`, `seller_overview_cards.dart`; dùng Repository/controller tổng hợp cùng hợp đồng, không dùng số mẫu hoặc nhãn enum tiếng Anh để đếm trạng thái tiếng Việt. CSS Web không cần sao chép.
 - **Kết quả kiểm tra**: Build/lint đạt như mục khách hàng. Playwright MCP đăng nhập tài khoản test, đối chiếu trực tiếp API và UI cùng trả 19 tin, 10 đang hiển thị, 6 chờ duyệt, 6 nhóm khách; hiển thị 4 tin cập nhật gần đây. Không tràn ngang tại 390px và 1440px; đã xem ảnh render desktop. Việc lấy toàn bộ tin để tổng hợp phù hợp API hiện tại; khi dữ liệu lớn cần endpoint thống kê riêng.
+
+## Hiển thị menu seller khi chuyển trang
+
+- **Cập nhật**: 14/12/2026 — **Trạng thái Mobile**: `➖ Chỉ Web / Admin`.
+- **Màn hình / Route Web**: Menu dùng chung trên `/seller/overview`, `/seller/properties`, `/seller/post`, `/seller/customers`, `/seller/messages`.
+- **Hành vi & Quy tắc nghiệp vụ**: Bổ sung `seller-nav-messages` vào lớp View Transition `z-index: 3` cùng bốn mục menu còn lại, giữ chữ và biểu tượng Tin nhắn phía trên ảnh chụp sidebar và nền mục đang chọn khi chuyển trang. Không thay đổi quyền, validation hay xử lý lỗi.
+- **Hợp đồng API / Dữ liệu**: Không thay đổi API, dữ liệu hoặc kết nối chat.
+- **Tệp tham chiếu**: [motion.css](../../real_estate_frontend-web/src/styles/motion.css), [SellerLayout.tsx](../../real_estate_frontend-web/src/layouts/SellerLayout.tsx).
+- **Việc cần làm trên Flutter**: Không cần áp dụng CSS View Transition của Web; không sửa mã Mobile.
+- **Kết quả kiểm tra**: `npm run build` đạt, có cảnh báo bundle lớn hơn 500 kB; `npm run lint` đạt với cảnh báo hiện có tại `PostPropertyScreen.tsx:23`. Chưa kiểm chứng thao tác chuyển trang trên trình duyệt trong lượt sửa này.
 
 ## Quên mật khẩu qua email OTP
 
