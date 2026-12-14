@@ -54,7 +54,7 @@ public class LiveChatServiceImpl implements LiveChatService {
         UserEntity partner = partnerId == null ? null : users.findById(partnerId).orElse(null);
         PropertyEntity property = requirePair(current, propertyId, partner);
         return new Context(propertyId, property.getTitle(), partnerId,
-                partner.getFullname() == null || partner.getFullname().isBlank() ? partner.getUsername() : partner.getFullname());
+                partner.getFullname() == null || partner.getFullname().isBlank() ? partner.getUsername() : partner.getFullname(), property.getUser().getId());
     }
 
     @Override

@@ -303,6 +303,38 @@
 .profile-contact dd {
   overflow-wrap: anywhere;
 }
+.profile-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.profile-edit-form {
+  grid-column: 1 / -1;
+  min-width: 0;
+  display: grid;
+  gap: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+.profile-edit-form h3 { margin: 0; font-size: 1.1rem; }
+.profile-edit-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.profile-edit-fields { display: grid; gap: 18px; }
+.profile-edit-fields > div { min-width: 0; display: grid; gap: 8px; }
+.profile-edit-fields label { font-size: 0.88rem; font-weight: 600; }
+.profile-edit-fields input { width: 100%; min-width: 0; font-weight: 400; }
+.profile-edit-fields input[aria-invalid="true"] { border-color: var(--danger, #b33b2e); }
+.profile-field-hint, .profile-field-error { font-size: 0.8rem; font-weight: 400; }
+.profile-field-hint { color: var(--muted); }
+.profile-field-error { color: var(--danger, #b33b2e); }
+.profile-card .profile-save-success {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--forest);
+}
+.profile-save-success svg { flex-shrink: 0; width: 18px; height: 18px; }
 .avatar-form[hidden] {
   display: none;
 }

@@ -40,6 +40,7 @@ public class InteractionServiceImplTest {
 
     @Mock
     private InteractionTypeRepository interactionTypeRepository;
+    @Mock private com.ndnt.repositories.ViewingAppointmentRepository appointments;
 
     @InjectMocks
     private InteractionServiceImpl interactionService;

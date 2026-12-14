@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, CircleUserRound, LoaderCircle, LogOut } from "lucide-react";
+import { Camera, Check, CircleUserRound, LoaderCircle, LogOut, Pencil } from "lucide-react";
 import { accountApi } from "../../services/api/account/accountApi";
 import { session } from "../../services/api/core/session";
 import type { UserProfile } from "../../types";
 import { LoadingButton } from "../../components/ui/LoadingButton";
+import { useProfileEditor } from "../../hooks/useProfileEditor";
+import { ProfileEditForm } from "./ProfileEditForm";
 
 export function AccountPage() {
   const [profile, setProfile] = useState<UserProfile>();
@@ -17,17 +19,28 @@ export function AccountPage() {
   const previewRef = useRef("");
   const fileInput = useRef<HTMLInputElement>(null);
   const mounted = useRef(false);
+  const editor = useProfileEditor(profile, setProfile);
+  const busy = saving || editor.saving;
+  const editButton = useRef<HTMLButtonElement>(null);
+  const wasEditing = useRef(false);
+  useEffect(() => {
+    if (wasEditing.current && !editor.editing) editButton.current?.focus();
+    wasEditing.current = editor.editing;
+  }, [editor.editing]);
   useEffect(() => {
     mounted.current = true;
     let active = true;
-    accountApi.getProfile().then((data) => {
-      if (active) setProfile(data);
+    const generation = session.generation;
+    const controller = new AbortController();
+    accountApi.getProfile(AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)])).then((data) => {
+      if (active && generation === session.generation) setProfile(data);
     }).catch((error) => {
-      if (active) setError(error instanceof Error ? error.message : "Không tải được hồ sơ.");
+      if (active && generation === session.generation) setError(error instanceof Error ? error.message : "Không tải được hồ sơ.");
     });
     return () => {
       mounted.current = false;
       active = false;
+      controller.abort();
       if (previewRef.current) URL.revokeObjectURL(previewRef.current);
     };
   }, []);
@@ -52,7 +65,7 @@ export function AccountPage() {
 
   async function saveAvatar(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file || !profile || submitting.current) return;
+    if (!file || !profile || submitting.current || editor.editing || editor.saving) return;
     submitting.current = true;
     const generation = session.generation;
     setSaving(true);
@@ -86,7 +99,7 @@ export function AccountPage() {
             type="button"
             className="avatar-editor"
             aria-label="Đổi ảnh đại diện"
-            disabled={!profile || saving}
+            disabled={!profile || busy || editor.editing}
             onClick={() => fileInput.current?.click()}
           >
             <span className="avatar">
@@ -120,6 +133,8 @@ export function AccountPage() {
               </dl>
             </>}
           </div>
+          {editor.editing && <ProfileEditForm editor={editor} />}
+          {editor.success && <p className="profile-save-success" role="status"><Check aria-hidden="true" />{editor.success}</p>}
           <form className="avatar-form" onSubmit={saveAvatar} hidden={!file && !error && !success}>
             <input
               hidden
@@ -128,7 +143,7 @@ export function AccountPage() {
               id="avatar-file"
               type="file"
               accept="image/jpeg,image/png,image/webp"
-              disabled={!profile || saving}
+              disabled={!profile || busy || editor.editing}
               onChange={(event) => {
                 const selected = event.currentTarget.files?.[0];
                 resetSelection();
@@ -158,8 +173,15 @@ export function AccountPage() {
               </div>
             </div>}
           </form>
+          <div className="profile-actions">
+          {!editor.editing && <button ref={editButton} type="button" className="button button-primary" disabled={!profile || busy}
+            onClick={() => { resetSelection(); setError(""); setSuccess(""); editor.start(); }}>
+            <Pencil aria-hidden="true" /> Chỉnh sửa thông tin
+          </button>}
           <button
+            type="button"
             className="button button-secondary"
+            disabled={busy}
             onClick={() => {
               session.clear();
               location.href = "/";
@@ -167,6 +189,7 @@ export function AccountPage() {
           >
             <LogOut /> Đăng xuất
           </button>
+          </div>
         </div>
       </div>
     </div>

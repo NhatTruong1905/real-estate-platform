@@ -138,14 +138,15 @@ public class APIInteractionControllerTest {
         interactionDTO.setId(10);
         List<InteractionDTO> list = List.of(interactionDTO);
 
-        doNothing().when(interactionService).viewingCompleted(anyList());
+        doNothing().when(sellerCustomerService).markSupportCompleted(eq("sellerUser"), anyList());
 
         mockMvc.perform(post("/api/secure/interactions/completed")
+                        .principal(() -> "sellerUser")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(list)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.message").value("Success"));
 
-        verify(interactionService, times(1)).viewingCompleted(anyList());
+        verify(sellerCustomerService, times(1)).markSupportCompleted(eq("sellerUser"), anyList());
     }
 }

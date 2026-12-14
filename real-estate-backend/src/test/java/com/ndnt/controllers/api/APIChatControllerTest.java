@@ -25,13 +25,14 @@ public class APIChatControllerTest {
     private InteractionRepository interactionRepository;
     @Mock
     private UserService userService;
+    @Mock private com.ndnt.repositories.ViewingAppointmentRepository appointments;
 
     private ChatWsController apiChatController;
 
     @BeforeEach
     void setUp() {
         ChatMessagingService chatMessagingService = new ChatMessagingServiceImpl(
-                messagingTemplate, interactionRepository, userService);
+                messagingTemplate, interactionRepository, userService, appointments, new com.ndnt.converter.ViewingAppointmentConverter());
         apiChatController = new ChatWsController(chatMessagingService);
     }
 

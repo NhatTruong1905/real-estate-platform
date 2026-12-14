@@ -71,9 +71,9 @@ public class SellerCustomerApiController {
     }
 
     @PostMapping("/interactions/completed")
-    public ResponseEntity<?> viewingCompleted(@RequestBody List<InteractionDTO> interactionDTOs) {
+    public ResponseEntity<?> viewingCompleted(@RequestBody List<InteractionDTO> interactionDTOs, Principal principal) {
         ResponseDTO responseDTO = new ResponseDTO();
-        this.interactionService.viewingCompleted(interactionDTOs);
+        this.sellerCustomerService.markSupportCompleted(principal.getName(), interactionDTOs);
         responseDTO.setMessage("Success");
         return ResponseEntity.ok(responseDTO);
     }

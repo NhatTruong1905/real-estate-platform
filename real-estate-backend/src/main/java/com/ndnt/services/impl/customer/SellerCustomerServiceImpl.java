@@ -11,6 +11,7 @@ import com.ndnt.repositories.InteractionRepository;
 import com.ndnt.repositories.PropertyRepository;
 import com.ndnt.services.interfaces.customer.InteractionService;
 import com.ndnt.services.interfaces.customer.SellerCustomerService;
+import com.ndnt.services.interfaces.customer.ViewingAppointmentService;
 import com.ndnt.services.interfaces.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,7 @@ public class SellerCustomerServiceImpl implements SellerCustomerService {
     private final InteractionService interactionService;
     private final InteractionConverter interactionConverter;
     private final UserService userService;
+    private final ViewingAppointmentService appointments;
 
     @Override
     public SellerCustomerPage getCustomersOfSeller(String sellerUsername,
@@ -106,14 +108,19 @@ public class SellerCustomerServiceImpl implements SellerCustomerService {
             throw PropertyProblem.invalid("items", "Danh sách tương tác cần hoàn tất không được để trống.");
         }
         for (InteractionDTO item : items) {
-            if (item.getPropertyId() == null) {
+            if (item == null || item.getPropertyId() == null || item.getSenderId() == null || item.getSenderId().equals(seller.getId())) {
                 throw PropertyProblem.invalid("propertyId", "Thiếu mã bất động sản.");
             }
-            PropertyEntity property = propertyRepository.findById(item.getPropertyId())
+        }
+        for (Integer propertyId : items.stream().map(InteractionDTO::getPropertyId).distinct().sorted().toList()) {
+            PropertyEntity property = propertyRepository.findLockedById(propertyId)
                     .orElseThrow(PropertyProblem::missing);
             if (property.getUser() == null || !Objects.equals(property.getUser().getId(), seller.getId())) {
                 throw PropertyProblem.forbidden();
             }
+        }
+        for (InteractionDTO item : items) {
+            appointments.completeSupport(sellerUsername, item.getPropertyId(), item.getSenderId());
             item.setReceiverId(seller.getId());
         }
         interactionService.viewingCompleted(items);

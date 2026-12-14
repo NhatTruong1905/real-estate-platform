@@ -62,6 +62,14 @@ class PropertyApprovalIntegrationTest {
     @Autowired PropertyTypeRepository types;
     @Autowired PropertyCategoryRepository categories;
     @Autowired AssignmentPropertyRepository assignments;
+    @Autowired InteractionRepository interactions;
+    @Autowired InteractionTypeRepository interactionTypes;
+    @Autowired PropertyImageRepository propertyImages;
+    @Autowired ImageStorageService imageStorage;
+    @Autowired SellerCustomerService sellerCustomers;
+    @Autowired ViewingAppointmentService appointmentService;
+    @Autowired ViewingAppointmentRepository appointments;
+    @Autowired LiveChatService liveChat;
     @Autowired FavoritePropertyService favorites;
     @Autowired JwtUtils jwt;
     @MockitoBean AddressParseService parser;
@@ -134,7 +142,7 @@ class PropertyApprovalIntegrationTest {
             .andExpect(jsonPath("$.data.totalItems").value(3))
             .andExpect(jsonPath("$.data.currentPage").value(2))
             .andExpect(jsonPath("$.data.totalPages").value(2));
-        verify(objectStorage).listPropertyImages(second.getId());
+        verify(objectStorage, never()).listPropertyImages(second.getId());
         verify(objectStorage, never()).listPropertyImages(first.getId());
         verify(objectStorage, never()).listPropertyImages(third.getId());
         verify(objectStorage, never()).listPropertyImages(otherProperty.getId());
@@ -439,11 +447,15 @@ class PropertyApprovalIntegrationTest {
         assertEquals("SENT",events.findById(success.getId()).orElseThrow().getState());
     }
 
-    @Test void propertyGalleryUsesR2AndRejectsAnotherPropertyImage() throws Exception {
+    @Test void propertyGalleryPersistsMetadataAndRejectsAnotherPropertyImage() throws Exception {
         PropertyDTO property = create();
         auth(owner);
         when(objectStorage.provider()).thenReturn("r2");
         when(objectStorage.publicUrl(anyString())).thenAnswer(call -> "https://images.example.invalid/" + call.getArgument(0));
+        when(objectStorage.managedKey(anyString())).thenAnswer(call -> {
+            String url = call.getArgument(0);
+            return Optional.of(url.substring("https://images.example.invalid/".length()));
+        });
         var output = new java.io.ByteArrayOutputStream();
         javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", output);
         PropertyDTO update = form();
@@ -454,14 +466,221 @@ class PropertyApprovalIntegrationTest {
         String url = saved.getImages().getFirst();
         assertTrue(url.startsWith("https://images.example.invalid/properties/" + property.getId() + "/"));
         verify(objectStorage).put(startsWith("properties/" + property.getId() + "/"), any());
-        when(objectStorage.listPropertyImages(property.getId())).thenReturn(List.of(url));
+        clearInvocations(objectStorage);
         assertEquals(List.of(url), service.findById(property.getId()).getImages());
+        verifyNoInteractions(objectStorage);
         PropertyDTO invalid = form();
         invalid.setId(property.getId());
         invalid.setImages(List.of("https://images.example.invalid/properties/999/foreign.jpg"));
         assertEquals(422, assertThrows(PropertyProblem.class, () -> service.saveOwnedProperty(invalid)).getStatus());
         auth(other);
         assertEquals(404, assertThrows(PropertyProblem.class, () -> service.findById(property.getId())).getStatus());
+    }
+
+    @Test void galleryOrderRemovalAndRollbackAreTransactional() {
+        PropertyDTO property = create();
+        when(objectStorage.provider()).thenReturn("r2");
+        String base = "https://images.example.invalid/properties/" + property.getId() + "/";
+        String first = base + "1761318000000-00-11111111-1111-1111-1111-111111111111.jpg";
+        String second = base + "1761318000000-01-22222222-2222-2222-2222-222222222222.jpg";
+        when(objectStorage.managedKey(anyString())).thenAnswer(call -> Optional.of(
+                ((String) call.getArgument(0)).substring("https://images.example.invalid/".length())));
+        tx.executeWithoutResult(status -> imageStorage.replacePropertyImages(property.getId(), List.of(first, second)));
+        assertEquals(List.of(first, second), service.findOwnedById(property.getId()).getImages());
+        PropertyDTO update = form(); update.setId(property.getId()); update.setImages(List.of(second, first));
+        service.saveOwnedProperty(update);
+        assertEquals(List.of(second, first), service.findOwnedById(property.getId()).getImages());
+        tx.executeWithoutResult(status -> {
+            update.setImages(List.of(first));
+            service.saveOwnedProperty(update);
+            status.setRollbackOnly();
+        });
+        assertEquals(List.of(second, first), service.findOwnedById(property.getId()).getImages());
+        verify(objectStorage, never()).delete(anyString());
+        clearInvocations(objectStorage);
+        tx.executeWithoutResult(status -> {
+            imageStorage.retire(first); // Still referenced: cleanup must preserve the object.
+        });
+        verify(objectStorage, never()).delete(anyString());
+        update.setImages(List.of(first)); service.saveOwnedProperty(update);
+        assertEquals(List.of(first), service.findOwnedById(property.getId()).getImages());
+        verify(objectStorage).delete(second.substring("https://images.example.invalid/".length()));
+        update.setImages(List.of(first, first));
+        assertThrows(PropertyProblem.class, () -> service.saveOwnedProperty(update));
+        verify(objectStorage, never()).listPropertyImages(anyInt());
+    }
+
+    @Test void overviewAggregatesOnlyTheAuthenticatedOwnersDataAndLimitsRecentLists() throws Exception {
+        List<PropertyDTO> owned = new ArrayList<>();
+        for (int i = 0; i < 6; i++) owned.add(create());
+        tx.executeWithoutResult(status -> {
+            properties.findById(owned.get(0).getId()).orElseThrow().setStatus(StatusProperty.PUBLISHED.getStatus());
+            properties.findById(owned.get(1).getId()).orElseThrow().setStatus(StatusProperty.REJECTED.getStatus());
+            properties.findById(owned.get(2).getId()).orElseThrow().setStatus(StatusProperty.DELETED.getStatus());
+        });
+        InteractionTypeEntity type = new InteractionTypeEntity(); type.setCode("OVERVIEW" + owner.getId()); type.setName("Liên hệ");
+        type = interactionTypes.save(type);
+        activity(owned.get(0).getId(), other, owner, type, 1);
+        activity(owned.get(0).getId(), owner, other, type, 0); // Latest reply defines this group's status.
+        activity(owned.get(1).getId(), other, owner, type, 1);
+        activity(owned.get(1).getId(), staff, owner, type, 1);
+        activity(owned.get(1).getId(), owner, owner, type, 1); // Self-interaction is excluded.
+        auth(other); PropertyDTO foreign = service.saveOwnedProperty(form());
+        activity(foreign.getId(), owner, other, type, 1);
+        clearInvocations(objectStorage);
+        mvc.perform(get("/api/secure/seller/overview").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalProperties").value(6))
+                .andExpect(jsonPath("$.data.publishedProperties").value(1))
+                .andExpect(jsonPath("$.data.pendingProperties").value(3))
+                .andExpect(jsonPath("$.data.rejectedProperties").value(1))
+                .andExpect(jsonPath("$.data.deletedProperties").value(1))
+                .andExpect(jsonPath("$.data.totalCustomers").value(3))
+                .andExpect(jsonPath("$.data.waitingCustomers").value(2))
+                .andExpect(jsonPath("$.data.recentProperties.length()").value(4))
+                .andExpect(jsonPath("$.data.recentCustomers.length()").value(3))
+                .andExpect(jsonPath("$.data.recentCustomers[0].customerId").value(staff.getId()));
+        assertEquals(3, sellerCustomers.getCustomersOfSeller(owner.getUsername(), null, null, null, 1, 5).totalItems());
+        verifyNoInteractions(objectStorage);
+        mvc.perform(get("/api/secure/seller/overview").header("Authorization", bearer(unassigned)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalProperties").value(0))
+                .andExpect(jsonPath("$.data.totalCustomers").value(0))
+                .andExpect(jsonPath("$.data.waitingCustomers").value(0))
+                .andExpect(jsonPath("$.data.recentCustomers.length()").value(0));
+        mvc.perform(get("/api/secure/seller/overview")).andExpect(status().isUnauthorized());
+    }
+
+    void activity(Integer propertyId, UserEntity sender, UserEntity receiver, InteractionTypeEntity type, int status) {
+        InteractionEntity row = new InteractionEntity(); row.setProperty(properties.getReferenceById(propertyId));
+        row.setSender(sender); row.setReceiver(receiver); row.setInteractionType(type); row.setStatus(status);
+        interactions.save(row);
+    }
+
+    PropertyDTO appointmentProperty() {
+        PropertyDTO property = create();
+        tx.executeWithoutResult(status -> properties.findById(property.getId()).orElseThrow().setStatus(StatusProperty.PUBLISHED.getStatus()));
+        if (interactionTypes.findFirstByCode("MESSAGE") == null) {
+            InteractionTypeEntity type = new InteractionTypeEntity(); type.setCode("MESSAGE"); type.setName("Tin nhắn"); interactionTypes.save(type);
+        }
+        return property;
+    }
+    String appointmentBody(Integer customerId, String time) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("date", java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(2).toString());
+        body.put("time", time); body.put("note", "Gặp tại sảnh chính");
+        if (customerId != null) body.put("customerId", customerId);
+        return json.writeValueAsString(body);
+    }
+    long proposeAppointment(Integer propertyId, String time) throws Exception {
+        liveChat.send(other.getUsername(), propertyId, new LiveChatService.SendRequest(owner.getId(), "Quan tâm hẹn xem"));
+        String response = mvc.perform(post("/api/secure/properties/" + propertyId + "/appointments")
+                .header("Authorization", bearer(owner)).contentType("application/json").content(appointmentBody(other.getId(), time)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.origin").value("SELLER")).andReturn().getResponse().getContentAsString();
+        return json.readTree(response).path("data").path("id").asLong();
+    }
+
+    @Test void customerAppointmentAppearsInChatAndCompletesWithSupport() throws Exception {
+        PropertyDTO property = appointmentProperty();
+        String response = mvc.perform(post("/api/secure/properties/" + property.getId() + "/appointments")
+                .header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(null, "10:30")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ACCEPTED"))
+                .andExpect(jsonPath("$.data.origin").value("CUSTOMER")).andReturn().getResponse().getContentAsString();
+        long id = json.readTree(response).path("data").path("id").asLong();
+        String expected = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(2)
+                .atTime(10, 30).atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toInstant().toString();
+        mvc.perform(get("/api/secure/chat/properties/" + property.getId() + "/messages").param("partnerId", owner.getId().toString()).header("Authorization", bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].appointment.id").value(id))
+                .andExpect(jsonPath("$.data[0].appointment.scheduledAt").value(expected));
+        mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"DECLINED\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/secure/properties/" + property.getId() + "/appointments").param("customerId", other.getId().toString()).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value(id));
+        mvc.perform(post("/api/secure/seller/customers/completed").header("Authorization", bearer(owner)).contentType("application/json")
+                .content("[{\"propertyId\":" + property.getId() + ",\"senderId\":" + other.getId() + "}]"))
+                .andExpect(status().isOk());
+        assertEquals(com.ndnt.model.enums.AppointmentStatus.COMPLETED, appointments.findById(id).orElseThrow().getStatus());
+        mvc.perform(get("/api/secure/seller/customers").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.content[0].status").value(0));
+        mvc.perform(get("/api/secure/chat/properties/" + property.getId() + "/messages").param("partnerId", owner.getId().toString()).header("Authorization", bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].appointment.status").value("COMPLETED"));
+    }
+
+    @Test void sellerAppointmentIsPrivateAndCustomerResponseIsIdempotent() throws Exception {
+        PropertyDTO property = appointmentProperty(); long id = proposeAppointment(property.getId(), "11:00");
+        Integer messageId = tx.execute(status -> appointments.findById(id).orElseThrow().getMessage().getId());
+        mvc.perform(post("/api/secure/interactions").header("Authorization", bearer(other)).contentType("application/json")
+                .content("{\"id\":" + messageId + ",\"message\":\"Đã hoàn tất\",\"status\":0}"))
+                .andExpect(status().isConflict());
+        for (UserEntity forbidden : List.of(owner, staff, admin)) {
+            mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(forbidden)).contentType("application/json").content("{\"decision\":\"ACCEPTED\"}"))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/secure/properties/" + property.getId() + "/appointments").param("customerId", other.getId().toString()).header("Authorization", bearer(staff)))
+                .andExpect(status().isForbidden());
+        long before = interactions.count();
+        for (int repeat = 0; repeat < 2; repeat++) {
+            mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"ACCEPTED\"}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ACCEPTED"));
+        }
+        assertEquals(before + 1, interactions.count());
+        mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"DECLINED\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/secure/chat/properties/" + property.getId() + "/context").param("partnerId", other.getId().toString()).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.sellerId").value(owner.getId()));
+    }
+
+    @Test void pendingAppointmentBlocksCompletionAndDeclineOrExpiryCanCloseSupport() throws Exception {
+        PropertyDTO property = appointmentProperty(); long id = proposeAppointment(property.getId(), "12:00");
+        String completion = "[{\"propertyId\":" + property.getId() + ",\"senderId\":" + other.getId() + "}]";
+        mvc.perform(post("/api/secure/seller/customers/completed").header("Authorization", bearer(owner)).contentType("application/json").content(completion))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"DECLINED\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("DECLINED"));
+        mvc.perform(post("/api/secure/seller/customers/completed").header("Authorization", bearer(owner)).contentType("application/json").content(completion))
+                .andExpect(status().isOk());
+        assertEquals(com.ndnt.model.enums.AppointmentStatus.DECLINED, appointments.findById(id).orElseThrow().getStatus());
+        long expired = proposeAppointment(property.getId(), "13:00");
+        tx.executeWithoutResult(status -> appointments.findById(expired).orElseThrow().setScheduledAt(Instant.now().minusSeconds(60)));
+        mvc.perform(post("/api/secure/appointments/" + expired + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"ACCEPTED\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/secure/properties/" + property.getId() + "/appointments").header("Authorization", bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[1].status").value("EXPIRED"));
+        mvc.perform(post("/api/secure/interactions/completed").header("Authorization", bearer(owner)).contentType("application/json").content(completion))
+                .andExpect(status().isOk());
+        assertEquals(com.ndnt.model.enums.AppointmentStatus.EXPIRED, appointments.findById(expired).orElseThrow().getStatus());
+    }
+
+    @Test void appointmentRejectsPastDuplicateHiddenListingAndForgedCustomer() throws Exception {
+        PropertyDTO hidden = create();
+        mvc.perform(post("/api/secure/properties/" + hidden.getId() + "/appointments").header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(null, "10:30")))
+                .andExpect(status().isNotFound());
+        PropertyDTO property = appointmentProperty();
+        String path = "/api/secure/properties/" + property.getId() + "/appointments";
+        mvc.perform(post(path).contentType("application/json").content(appointmentBody(null, "10:30"))).andExpect(status().isUnauthorized());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(staff.getId(), "10:30"))).andExpect(status().isForbidden());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content("{\"date\":\"2020-01-01\",\"time\":\"10:30\"}")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content("{\"date\":\"invalid\",\"time\":\"10:30\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(null, "10:30"))).andExpect(status().isOk());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(null, "10:30"))).andExpect(status().isConflict());
+    }
+
+    @Test void concurrentOppositeAppointmentResponsesCommitOnlyOneDecision() throws Exception {
+        PropertyDTO property = appointmentProperty(); long id = proposeAppointment(property.getId(), "14:00");
+        long before = interactions.count(); CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Integer>> results = new ArrayList<>();
+            for (String decision : List.of("ACCEPTED", "DECLINED")) results.add(pool.submit(() -> {
+                start.await();
+                try { appointmentService.respond(other.getUsername(), id, decision); return 200; }
+                catch (PropertyProblem problem) { return problem.getStatus(); }
+            }));
+            start.countDown();
+            List<Integer> statuses = new ArrayList<>(); for (Future<Integer> result : results) statuses.add(result.get(15, TimeUnit.SECONDS));
+            Collections.sort(statuses); assertEquals(List.of(200, 409), statuses);
+            assertEquals(before + 1, interactions.count());
+        } finally { pool.shutdownNow(); }
     }
 
     @Test void adminTemplatesRenderUnderRealSecurity() throws Exception {
