@@ -1,4 +1,4 @@
-import { Bath, BedDouble, Building2, ChevronLeft, CircleAlert, CircleCheck, Clock3, Compass, FileText, Layers3, LoaderCircle, MapPin, MessageCircle, Pencil, Phone } from "lucide-react";
+import { Bath, BedDouble, Building2, ChevronLeft, CircleAlert, CircleCheck, Clock3, Compass, FileText, Layers3, LoaderCircle, MapPin, Pencil, Phone } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { Link } from "../../components/ui/Navigation";
 import { usePropertyDetail } from "../../hooks/usePropertyDetail";
@@ -6,7 +6,7 @@ import { PropertyGallery } from "../../components/property/PropertyGallery";
 import { State } from "../../components/ui/State";
 import { formatDate, formatMoney, statusLabel } from "../../utils/format";
 import { useChat } from "../../features/live-chat/context";
-import { chatHref } from "../../features/live-chat/api";
+import { PropertyChat } from "../../features/live-chat/PropertyChat";
 
 export function PropertyDetailPage({ owned = false }: { owned?: boolean }) {
   const { id = "" } = useParams();
@@ -166,9 +166,10 @@ export function PropertyDetailPage({ owned = false }: { owned?: boolean }) {
                 <Phone /> Chưa có số điện thoại
               </button>
             )}
-            {property.userId && property.userId !== chat.profile?.id ? <Link className="button button-secondary full" to={chatHref(false, property.id, property.userId)}>
-              <MessageCircle /> Mở tin nhắn
-            </Link> : property.userId === chat.profile?.id ? <Link className="button button-secondary full" to="/seller/customers">Xem khách quan tâm</Link> : <p>Chưa thể mở chat với chủ tin này.</p>}
+            {property.userId && property.userId !== chat.profile?.id ? <PropertyChat key={`${property.id}:${property.userId}`}
+              propertyId={property.id} partnerId={property.userId} partnerName={property.userFullname}
+              propertyTitle={property.title} disabled={!chat.profile} />
+              : property.userId === chat.profile?.id ? <Link className="button button-secondary full" to="/seller/customers">Xem khách quan tâm</Link> : <p>Chưa thể mở chat với chủ tin này.</p>}
             <small>Hãy xác minh thông tin trước khi thực hiện giao dịch.</small>
           </aside>}
         </div>
