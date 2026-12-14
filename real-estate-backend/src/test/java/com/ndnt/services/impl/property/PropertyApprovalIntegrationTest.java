@@ -62,6 +62,8 @@ class PropertyApprovalIntegrationTest {
     @Autowired PropertyTypeRepository types;
     @Autowired PropertyCategoryRepository categories;
     @Autowired AssignmentPropertyRepository assignments;
+    @Autowired PropertyImageRepository propertyImages;
+    @Autowired ImageStorageService imageStorage;
     @Autowired FavoritePropertyService favorites;
     @Autowired JwtUtils jwt;
     @MockitoBean AddressParseService parser;
@@ -134,7 +136,7 @@ class PropertyApprovalIntegrationTest {
             .andExpect(jsonPath("$.data.totalItems").value(3))
             .andExpect(jsonPath("$.data.currentPage").value(2))
             .andExpect(jsonPath("$.data.totalPages").value(2));
-        verify(objectStorage).listPropertyImages(second.getId());
+        verify(objectStorage, never()).listPropertyImages(second.getId());
         verify(objectStorage, never()).listPropertyImages(first.getId());
         verify(objectStorage, never()).listPropertyImages(third.getId());
         verify(objectStorage, never()).listPropertyImages(otherProperty.getId());
@@ -439,11 +441,15 @@ class PropertyApprovalIntegrationTest {
         assertEquals("SENT",events.findById(success.getId()).orElseThrow().getState());
     }
 
-    @Test void propertyGalleryUsesR2AndRejectsAnotherPropertyImage() throws Exception {
+    @Test void propertyGalleryPersistsMetadataAndRejectsAnotherPropertyImage() throws Exception {
         PropertyDTO property = create();
         auth(owner);
         when(objectStorage.provider()).thenReturn("r2");
         when(objectStorage.publicUrl(anyString())).thenAnswer(call -> "https://images.example.invalid/" + call.getArgument(0));
+        when(objectStorage.managedKey(anyString())).thenAnswer(call -> {
+            String url = call.getArgument(0);
+            return Optional.of(url.substring("https://images.example.invalid/".length()));
+        });
         var output = new java.io.ByteArrayOutputStream();
         javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8, 8, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", output);
         PropertyDTO update = form();
@@ -454,14 +460,48 @@ class PropertyApprovalIntegrationTest {
         String url = saved.getImages().getFirst();
         assertTrue(url.startsWith("https://images.example.invalid/properties/" + property.getId() + "/"));
         verify(objectStorage).put(startsWith("properties/" + property.getId() + "/"), any());
-        when(objectStorage.listPropertyImages(property.getId())).thenReturn(List.of(url));
+        clearInvocations(objectStorage);
         assertEquals(List.of(url), service.findById(property.getId()).getImages());
+        verifyNoInteractions(objectStorage);
         PropertyDTO invalid = form();
         invalid.setId(property.getId());
         invalid.setImages(List.of("https://images.example.invalid/properties/999/foreign.jpg"));
         assertEquals(422, assertThrows(PropertyProblem.class, () -> service.saveOwnedProperty(invalid)).getStatus());
         auth(other);
         assertEquals(404, assertThrows(PropertyProblem.class, () -> service.findById(property.getId())).getStatus());
+    }
+
+    @Test void galleryOrderRemovalAndRollbackAreTransactional() {
+        PropertyDTO property = create();
+        when(objectStorage.provider()).thenReturn("r2");
+        String base = "https://images.example.invalid/properties/" + property.getId() + "/";
+        String first = base + "1761318000000-00-11111111-1111-1111-1111-111111111111.jpg";
+        String second = base + "1761318000000-01-22222222-2222-2222-2222-222222222222.jpg";
+        when(objectStorage.managedKey(anyString())).thenAnswer(call -> Optional.of(
+                ((String) call.getArgument(0)).substring("https://images.example.invalid/".length())));
+        tx.executeWithoutResult(status -> imageStorage.replacePropertyImages(property.getId(), List.of(first, second)));
+        assertEquals(List.of(first, second), service.findOwnedById(property.getId()).getImages());
+        PropertyDTO update = form(); update.setId(property.getId()); update.setImages(List.of(second, first));
+        service.saveOwnedProperty(update);
+        assertEquals(List.of(second, first), service.findOwnedById(property.getId()).getImages());
+        tx.executeWithoutResult(status -> {
+            update.setImages(List.of(first));
+            service.saveOwnedProperty(update);
+            status.setRollbackOnly();
+        });
+        assertEquals(List.of(second, first), service.findOwnedById(property.getId()).getImages());
+        verify(objectStorage, never()).delete(anyString());
+        clearInvocations(objectStorage);
+        tx.executeWithoutResult(status -> {
+            imageStorage.retire(first); // Still referenced: cleanup must preserve the object.
+        });
+        verify(objectStorage, never()).delete(anyString());
+        update.setImages(List.of(first)); service.saveOwnedProperty(update);
+        assertEquals(List.of(first), service.findOwnedById(property.getId()).getImages());
+        verify(objectStorage).delete(second.substring("https://images.example.invalid/".length()));
+        update.setImages(List.of(first, first));
+        assertThrows(PropertyProblem.class, () -> service.saveOwnedProperty(update));
+        verify(objectStorage, never()).listPropertyImages(anyInt());
     }
 
     @Test void adminTemplatesRenderUnderRealSecurity() throws Exception {

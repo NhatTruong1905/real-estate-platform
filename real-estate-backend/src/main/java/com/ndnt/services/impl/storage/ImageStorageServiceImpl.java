@@ -3,9 +3,14 @@ package com.ndnt.services.impl.storage;
 import com.ndnt.controlleradvices.exceptions.StorageProblem;
 import com.ndnt.services.interfaces.storage.ImageStorageService;
 import com.ndnt.services.interfaces.storage.ObjectStorage;
+import com.ndnt.model.entity.PropertyImageEntity;
+import com.ndnt.repositories.PropertyImageRepository;
+import com.ndnt.repositories.PropertyRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
@@ -15,6 +20,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.Collection;
+import java.util.Map;
+import java.util.LinkedHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +31,8 @@ public class ImageStorageServiceImpl implements ImageStorageService {
     private final ImageProcessor processor;
     private final ObjectStorage storage;
     private final StorageCleanup cleanup;
+    private final PropertyImageRepository propertyImages;
+    private final PropertyRepository properties;
 
     @Override
     public String uploadAvatar(MultipartFile file) {
@@ -81,8 +91,41 @@ public class ImageStorageServiceImpl implements ImageStorageService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<String> propertyImages(Integer propertyId) {
-        return storage.listPropertyImages(propertyId);
+        return propertyImages(List.of(propertyId)).getOrDefault(propertyId, List.of());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Map<Integer, List<String>> propertyImages(Collection<Integer> propertyIds) {
+        Map<Integer, List<String>> result = new LinkedHashMap<>();
+        if (propertyIds.isEmpty()) return result;
+        for (PropertyImageEntity image : propertyImages.findByProperty_IdInOrderByProperty_IdAscSortOrderAsc(propertyIds)) {
+            result.computeIfAbsent(image.getProperty().getId(), id -> new ArrayList<>()).add(image.getUrl());
+        }
+        return result;
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void replacePropertyImages(Integer propertyId, List<String> urls) {
+        if (urls.size() > 10 || urls.stream().distinct().count() != urls.size())
+            throw new StorageProblem(400, "INVALID_IMAGES", "Danh sách ảnh không hợp lệ hoặc vượt quá 10 ảnh");
+        List<PropertyImageEntity> rows = new ArrayList<>();
+        for (int order = 0; order < urls.size(); order++) {
+            String url = urls.get(order);
+            String key = storage.managedKey(url).filter(value -> value.startsWith("properties/" + propertyId + "/"))
+                    .orElseThrow(() -> new StorageProblem(400, "INVALID_IMAGES", "Ảnh không thuộc bài đăng này"));
+            PropertyImageEntity image = new PropertyImageEntity();
+            image.setProperty(properties.getReferenceById(propertyId));
+            image.setObjectKey(key);
+            image.setUrl(url);
+            image.setSortOrder(order);
+            rows.add(image);
+        }
+        propertyImages.deleteForProperty(propertyId);
+        propertyImages.saveAll(rows);
     }
 
     @Override

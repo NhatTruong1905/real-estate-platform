@@ -38,7 +38,7 @@ class PropertyImageTransactionTest {
         when(storage.publicUrl(anyString())).thenAnswer(call -> "https://images.example.invalid/" + call.getArgument(0));
     }
 
-    @Test void committedUploadsNeedNoPropertyImageTableOrPermanentImageRows() throws Exception {
+    @Test void committedUploadsLeaveMetadataPersistenceToThePropertyTransaction() throws Exception {
         var file = ImageProcessorTest.image();
         List<String> urls = tx.execute(status -> images.uploadProperty(42, List.of(file), 0));
         assertEquals(1, urls.size());
@@ -46,7 +46,8 @@ class PropertyImageTransactionTest {
         verify(storage).put(startsWith("properties/42/"), any());
         verify(storage, never()).delete(anyString());
         assertEquals(0, tasks.count());
-        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME='PROPERTY_IMAGE'", Integer.class));
+        assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME='PROPERTY_IMAGE'", Integer.class));
+        assertEquals(0, jdbc.queryForObject("SELECT COUNT(*) FROM property_image", Integer.class));
     }
 
     @Test void rollbackPreservesCleanupIntentAndEventuallyDeletesOnlyTheFailedUpload() throws Exception {
@@ -66,7 +67,7 @@ class PropertyImageTransactionTest {
     }
 
     @Test void removedImagesAreDeletedOnlyAfterCommit() {
-        String key = "properties/42/1761318000000-00-11111111-1111-1111-1111-111111111111.jpg";
+        String key = "properties/42/1761318000000-00-" + java.util.UUID.randomUUID() + ".jpg";
         String url = "https://images.example.invalid/" + key;
         when(storage.managedKey(url)).thenReturn(Optional.of(key));
         tx.executeWithoutResult(status -> {

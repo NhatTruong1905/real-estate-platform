@@ -37,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Map;
 
 @Service
 @Transactional
@@ -93,6 +94,16 @@ public class PropertyServiceImpl implements PropertyService {
         return dto(entity, privateReview, imageStorage.propertyImages(entity.getId()));
     }
 
+    private List<PropertyDTO> dtos(List<PropertyEntity> entities, boolean privateReview) {
+        Map<Integer, List<String>> images = imageStorage.propertyImages(entities.stream().map(PropertyEntity::getId).toList());
+        return entities.stream().map(p -> dto(p, privateReview, images.getOrDefault(p.getId(), List.of()))).toList();
+    }
+
+    private Page<PropertyDTO> dtos(Page<PropertyEntity> entities, boolean privateReview) {
+        Map<Integer, List<String>> images = imageStorage.propertyImages(entities.getContent().stream().map(PropertyEntity::getId).toList());
+        return entities.map(p -> dto(p, privateReview, images.getOrDefault(p.getId(), List.of())));
+    }
+
     private PropertyDTO dto(PropertyEntity entity, boolean privateReview, List<String> images) {
         PropertyDTO dto = propertyConverter.toPropertyDTO(entity);
         dto.setImages(images);
@@ -113,13 +124,12 @@ public class PropertyServiceImpl implements PropertyService {
     public List<PropertyDTO> getProperties() {
         List<PropertyEntity> propertyEntities = propertyRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));
 
-        return propertyEntities.stream().map(p -> dto(p, false)).toList();
+        return dtos(propertyEntities, false);
     }
 
     @Override
     public Page<PropertyDTO> getProperties(PropertyRequestDTO searchDTO, Pageable pageable) {
-        return this.propertyRepository.findAll(PropertySearchSpecs.byCriteria(searchDTO), pageable)
-                .map(p -> dto(p, false));
+        return dtos(this.propertyRepository.findAll(PropertySearchSpecs.byCriteria(searchDTO), pageable), false);
     }
 
     @Override
@@ -281,10 +291,13 @@ public class PropertyServiceImpl implements PropertyService {
         if (request.getImages() != null) {
             if (!existing.containsAll(request.getImages()))
                 throw PropertyProblem.invalid("images", "Ảnh không thuộc bài đăng này");
-            retained = existing.stream().filter(request.getImages()::contains).toList();
+            if (request.getImages().stream().distinct().count() != request.getImages().size())
+                throw PropertyProblem.invalid("images", "Danh sách ảnh không được trùng lặp");
+            retained = List.copyOf(request.getImages());
         }
         List<String> imageUrls = new ArrayList<>(retained);
         imageUrls.addAll(imageStorage.uploadProperty(entity.getId(), request.getFiles(), retained.size()));
+        imageStorage.replacePropertyImages(entity.getId(), imageUrls);
         for (String url : existing) if (!retained.contains(url)) imageStorage.retire(url);
         if (create) mailOutbox.enqueue(entity, "RECEIVED");
         else if (transitioned)
@@ -317,7 +330,7 @@ public class PropertyServiceImpl implements PropertyService {
     public List<PropertyDTO> getPropertyOfUser(Integer userId) {
         UserEntity actor = access.actor();
         if (!actor.getId().equals(userId)) throw PropertyProblem.forbidden();
-        return propertyRepository.findOwnedNewestFirst(userId).stream().map(p -> dto(p, true)).toList();
+        return dtos(propertyRepository.findOwnedNewestFirst(userId), true);
     }
 
     @Override
@@ -325,7 +338,7 @@ public class PropertyServiceImpl implements PropertyService {
     public Page<PropertyDTO> getPropertyOfUser(Integer userId, Pageable pageable) {
         UserEntity actor = access.actor();
         if (!actor.getId().equals(userId)) throw PropertyProblem.forbidden();
-        return propertyRepository.findOwnedNewestFirst(userId, pageable).map(p -> dto(p, true));
+        return dtos(propertyRepository.findOwnedNewestFirst(userId, pageable), true);
     }
 
     @Override
@@ -333,7 +346,10 @@ public class PropertyServiceImpl implements PropertyService {
         UserEntity actor = access.actor();
         if (!actor.getId().equals(id)) throw PropertyProblem.forbidden();
         List<Integer> favorites = favoritePropertyService.getFavoritePropertyIdsByUserId(id);
-        return propertyRepository.findById_In(favorites).stream().filter(p -> published(p) || access.owner(actor, p) || access.reviewer(actor, p))
-                .map(p -> dto(p, access.owner(actor, p) || access.reviewer(actor, p))).toList();
+        List<PropertyEntity> visible = propertyRepository.findById_In(favorites).stream()
+                .filter(p -> published(p) || access.owner(actor, p) || access.reviewer(actor, p)).toList();
+        Map<Integer, List<String>> images = imageStorage.propertyImages(visible.stream().map(PropertyEntity::getId).toList());
+        return visible.stream().map(p -> dto(p, access.owner(actor, p) || access.reviewer(actor, p),
+                images.getOrDefault(p.getId(), List.of()))).toList();
     }
 }
