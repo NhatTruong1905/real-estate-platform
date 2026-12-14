@@ -7,6 +7,9 @@ import com.ndnt.model.entity.InteractionEntity;
 import com.ndnt.model.entity.PropertyEntity;
 import com.ndnt.model.entity.UserEntity;
 import com.ndnt.repositories.InteractionRepository;
+import com.ndnt.repositories.ViewingAppointmentRepository;
+import com.ndnt.converter.ViewingAppointmentConverter;
+import com.ndnt.model.dto.ViewingAppointmentDTO;
 import com.ndnt.services.interfaces.chat.ChatMessagingService;
 import com.ndnt.services.interfaces.user.UserService;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +28,8 @@ public class ChatMessagingServiceImpl implements ChatMessagingService {
     private final SimpMessagingTemplate messagingTemplate;
     private final InteractionRepository interactionRepository;
     private final UserService userService;
+    private final ViewingAppointmentRepository appointments;
+    private final ViewingAppointmentConverter appointmentConverter;
 
     @Override
     public void dispatchChatMessage(ChatMessageDTO messageDTO) {
@@ -87,8 +92,11 @@ public class ChatMessagingServiceImpl implements ChatMessagingService {
     @Transactional(readOnly = true)
     public List<ChatMessageDTO> getConversationMessages(String username, Integer propertyId, Integer partnerId) {
         UserDTO currentUser = requireUser(username);
-        return interactionRepository.findConversationMessages(propertyId, currentUser.getId(), partnerId)
-                .stream()
+        List<InteractionEntity> rows = interactionRepository.findConversationMessages(propertyId, currentUser.getId(), partnerId);
+        Map<Integer, ViewingAppointmentDTO> attached = new LinkedHashMap<>();
+        if (!rows.isEmpty()) appointments.findByMessage_IdIn(rows.stream().map(InteractionEntity::getId).toList())
+                .forEach(row -> attached.put(row.getMessage().getId(), appointmentConverter.toDTO(row)));
+        return rows.stream()
                 .map(row -> {
                     ChatMessageDTO dto = new ChatMessageDTO();
                     dto.setId(row.getId());
@@ -99,6 +107,7 @@ public class ChatMessagingServiceImpl implements ChatMessagingService {
                             ? row.getSender().getFullname() : row.getSender().getUsername());
                     dto.setReceiverId(row.getReceiver().getId());
                     dto.setMessage(row.getMessage());
+                    dto.setAppointment(attached.get(row.getId()));
                     if (row.getCreatedDate() != null) {
                         dto.setTimestamp(row.getCreatedDate().toInstant().toString());
                     }

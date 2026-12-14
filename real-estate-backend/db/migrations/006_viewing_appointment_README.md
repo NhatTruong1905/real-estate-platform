@@ -1,0 +1,20 @@
+# Viewing appointments
+
+Apply the matching `006_viewing_appointment_{mysql,postgresql}_forward.sql` before deploying the updated backend. It adds `viewing_appointment`; no existing property, interaction, or image data is rewritten. Existing free-text VIEWING interactions remain in activity history and are not guessed into structured dates. Local MySQL has already received the migration during development. Keep this table when rolling back application code, to preserve bookings.
+
+The table stores the property, current seller, customer, original chat message, appointment instant, origin, status, and optional note. Foreign keys cascade on deletion; the original message is unique per appointment. Scheduling uses Vietnam time (`Asia/Ho_Chi_Minh`); clients submit separate ISO `date` and `time`, and responses return an ISO instant plus the time zone.
+
+## Authenticated API
+
+All endpoints use the system JWT and the regular `{data: ...}` response envelope.
+
+- `POST /api/secure/properties/{propertyId}/appointments`: `{date:"2026-12-20",time:"10:30",note:"...",customerId?:123}`. A property owner must select an existing customer of that property: creates origin SELLER/status PENDING. Another active user can book a published property for themselves (omit customerId): creates origin CUSTOMER/status ACCEPTED, displayed as “Khách đã đặt lịch”. Ownership and participant IDs are derived/checked server-side, not trusted from the browser.
+- `GET /api/secure/properties/{propertyId}/appointments?customerId=123`: seller reads only their property's customer pair; customers can read only their own appointments. Returns structured appointment DTOs sorted by appointment time descending.
+- `POST /api/secure/appointments/{id}/response`: `{decision:"ACCEPTED"|"DECLINED"}`. Only the targeted customer can respond to a future pending SELLER proposal. Repeating the same committed decision is idempotent; opposite/late decisions return 409. A pending proposal whose time passed is displayed as EXPIRED and cannot be accepted.
+- Existing `POST /api/secure/seller/customers/completed` completes accepted appointments and closes MESSAGE/VIEWING support interactions in both directions for the authenticated seller's customer/property pairs. It rejects completion while a future proposal awaits a customer response; expired pending proposals become EXPIRED and declined appointments keep their status. The legacy `/api/secure/interactions/completed` now delegates to the same ownership-checked service. Generic interaction edits/deletes cannot modify an appointment's original message.
+
+Dates/times must be in the future, notes are at most 1000 characters, and duplicate active bookings for the exact same customer/property/time return 409. Self-booking, spoofed customer IDs, third-party responses and other owners' records are rejected. No slot duration or seller-wide availability calendar is defined: this feature does not enforce non-overlap across different properties/customers.
+
+The service locks the parent property before appointment rows for creation, response and completion. Scalar lookup before the lock avoids stale managed appointment state during concurrent responses. Appointment state and chat messages commit atomically; realtime delivery remains after commit on each participant's existing private `/user/queue/live-chat`. Every decision/completion appends a new system-generated chat message, so the existing message-ID deduplication/read markers keep working. The original chat message's optional `appointment` field is hydrated from SQL in one batch; existing text messages retain their contract. `GET .../context` additionally returns `sellerId` so the UI shows proposal controls only to the actual owner.
+
+Code follows Controller → service interface/implementation → repositories: `controllers/api/customer/ViewingAppointmentApiController`, `services/interfaces/customer/ViewingAppointmentService`, `services/impl/customer/ViewingAppointmentServiceImpl`, `repositories/ViewingAppointmentRepository`. DTOs, enums, entity and converter stay in the existing `model/` and `converter/` directories.

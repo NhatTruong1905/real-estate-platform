@@ -82,12 +82,12 @@ public interface InteractionRepository extends JpaRepository<InteractionEntity, 
                                                      @Param("userId") Integer userId,
                                                      @Param("partnerId") Integer partnerId);
 
-    @Modifying
+    @Modifying(flushAutomatically = true)
     @Transactional
     @Query("UPDATE InteractionEntity i SET i.status = 0 " +
             "WHERE i.property.id = :propertyId " +
-            "AND i.sender.id = :senderId " +
-            "AND i.receiver.id = :receiverId " +
+            "AND ((i.sender.id = :senderId AND i.receiver.id = :receiverId) " +
+            "OR (i.sender.id = :receiverId AND i.receiver.id = :senderId)) " +
             "AND i.interactionType.id IN :typeIds")
     void updateStatusToZeroForSpecificTypes(
             @Param("propertyId") Integer propertyId,

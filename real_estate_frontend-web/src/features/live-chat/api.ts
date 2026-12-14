@@ -1,9 +1,10 @@
 import { ApiError, request } from "../../services/api/core/http";
 import type { ApiEnvelope } from "../../types";
+import type { Appointment } from "../../entities/appointment/api";
 
-export interface ChatMessage { id: number; propertyId: number; senderId: number; receiverId: number; senderName?: string; message: string; timestamp?: string; createdDate?: string | number }
+export interface ChatMessage { id: number; propertyId: number; senderId: number; receiverId: number; senderName?: string; message: string; timestamp?: string; createdDate?: string | number; appointment?: Appointment }
 export interface Conversation { propertyId: number; propertyTitle: string; partnerId: number; partnerFullname: string; lastMessage: string; lastMessageAt?: string | number; lastMessageId: number; lastSenderId: number }
-export interface ChatContext { propertyId: number; propertyTitle: string; partnerId: number; partnerName: string }
+export interface ChatContext { propertyId: number; propertyTitle: string; partnerId: number; partnerName: string; sellerId: number }
 export const conversationKey = (propertyId: number, partnerId: number) => `${propertyId}:${partnerId}`;
 export const chatHref = (seller: boolean, propertyId: number, partnerId: number) => `${seller ? "/seller/messages" : "/messages"}?propertyId=${propertyId}&partnerId=${partnerId}`;
 

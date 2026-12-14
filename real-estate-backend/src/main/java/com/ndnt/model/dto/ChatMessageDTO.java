@@ -12,4 +12,5 @@ public class ChatMessageDTO extends BaseDTO {
     private String message;
     private String senderName;
     private String timestamp;
+    private ViewingAppointmentDTO appointment;
 }

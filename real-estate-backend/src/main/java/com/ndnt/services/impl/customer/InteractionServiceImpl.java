@@ -12,6 +12,8 @@ import com.ndnt.repositories.InteractionRepository;
 import com.ndnt.repositories.InteractionTypeRepository;
 import com.ndnt.repositories.PropertyRepository;
 import com.ndnt.repositories.UserRepository;
+import com.ndnt.repositories.ViewingAppointmentRepository;
+import com.ndnt.controlleradvices.exceptions.PropertyProblem;
 import com.ndnt.services.interfaces.customer.InteractionService;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +41,13 @@ public class InteractionServiceImpl implements InteractionService {
     private UserRepository userRepository;
     @Autowired
     private InteractionTypeRepository interactionTypeRepository;
+    @Autowired
+    private ViewingAppointmentRepository appointments;
+
+    private void requireOrdinaryInteraction(Integer id) {
+        if (id != null && appointments.existsByMessage_Id(id))
+            throw new PropertyProblem(409, "APPOINTMENT_CONFLICT", "Lịch hẹn chỉ được cập nhật qua chức năng lịch hẹn và hoàn tất hỗ trợ.");
+    }
 
     @Override
     public Page<InteractionDTO> getInteractions(InteractionRequestDTO searchDTO, Pageable pageable) {
@@ -84,6 +93,7 @@ public class InteractionServiceImpl implements InteractionService {
 
     @Override
     public void createOrUpdateInteraction(InteractionDTO interactionDTO) {
+        requireOrdinaryInteraction(interactionDTO.getId());
         InteractionEntity interactionEntity = new InteractionEntity();
 
         if (interactionDTO.getId() != null) {
@@ -132,6 +142,7 @@ public class InteractionServiceImpl implements InteractionService {
 
     @Override
     public void deleteInteraction(Integer id) {
+        requireOrdinaryInteraction(id);
         InteractionEntity interactionEntity = this.interactionRepository.findById(id).get();
         interactionEntity.setStatus(0);
         this.interactionRepository.save(interactionEntity);

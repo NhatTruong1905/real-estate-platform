@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { customerApi } from "../services/api/seller/customerApi";
 import type { CustomerActivity, CustomerPage, SellerCustomer } from "../services/api/seller/customerApi";
 
-export function useSellerCustomers(query: string) {
+export function useSellerCustomers(query: string, chatRevision = 0) {
   const [revision, setRevision] = useState(0);
-  const key = `${query}:${revision}`;
+  const key = `${query}:${revision}:${chatRevision}`;
   const [result, setResult] = useState<{ key: string; data?: CustomerPage; error?: string }>();
   useEffect(() => {
     let active = true;
@@ -19,9 +19,10 @@ export function useSellerCustomers(query: string) {
     error: result?.key === key ? result.error : undefined, refresh: () => setRevision((value) => value + 1) };
 }
 
-export function useCustomerActivities(customer: SellerCustomer, onCompleted: () => void) {
+export function useCustomerActivities(customer: SellerCustomer, onCompleted: () => void, chatRevision = 0) {
   const [revision, setRevision] = useState(0);
-  const [result, setResult] = useState<{ revision: number; data?: CustomerActivity[]; error?: string }>();
+  const key = `${revision}:${chatRevision}`;
+  const [result, setResult] = useState<{ key: string; data?: CustomerActivity[]; error?: string }>();
   const [saving, setSaving] = useState(false);
   const [actionError, setActionError] = useState("");
   const [completed, setCompleted] = useState(false);
@@ -32,13 +33,13 @@ export function useCustomerActivities(customer: SellerCustomer, onCompleted: () 
     let active = true;
     const controller = new AbortController();
     customerApi.activities(customer.customerId, customer.propertyId, controller.signal).then(
-      (data) => { if (active) setResult({ revision, data }); },
-      (error: unknown) => { if (active) setResult({ revision, error: error instanceof Error ? error.message : "Không tải được lịch sử." }); },
+      (data) => { if (active) setResult({ key, data }); },
+      (error: unknown) => { if (active) setResult({ key, error: error instanceof Error ? error.message : "Không tải được lịch sử." }); },
     );
     return () => { active = false; controller.abort(); };
-  }, [customer.customerId, customer.propertyId, revision]);
-  const data = result?.revision === revision ? result.data : undefined;
-  const canComplete = Boolean(data?.some((activity) => activity.senderId === customer.customerId && activity.status === 1 &&
+  }, [customer.customerId, customer.propertyId, key]);
+  const data = result?.key === key ? result.data : undefined;
+  const canComplete = Boolean(data?.some((activity) => activity.status === 1 &&
     ["MESSAGE", "VIEWING"].includes(activity.interactionTypeCode?.toUpperCase() || "")));
   async function complete() {
     if (locked.current || !canComplete) return;
@@ -50,6 +51,6 @@ export function useCustomerActivities(customer: SellerCustomer, onCompleted: () 
       if (mounted.current) setActionError(error instanceof Error ? error.message : "Chưa thể cập nhật. Vui lòng thử lại.");
     } finally { locked.current = false; if (mounted.current) setSaving(false); }
   }
-  return { data, loading: result?.revision !== revision, error: result?.revision === revision ? result.error : undefined,
-    actionError, saving, completed, canComplete, complete, retry: () => setRevision((value) => value + 1) };
+  return { data, loading: result?.key !== key, error: result?.key === key ? result.error : undefined,
+    actionError, saving, completed: completed && !canComplete, canComplete, complete, retry: () => setRevision((value) => value + 1) };
 }

@@ -67,6 +67,9 @@ class PropertyApprovalIntegrationTest {
     @Autowired PropertyImageRepository propertyImages;
     @Autowired ImageStorageService imageStorage;
     @Autowired SellerCustomerService sellerCustomers;
+    @Autowired ViewingAppointmentService appointmentService;
+    @Autowired ViewingAppointmentRepository appointments;
+    @Autowired LiveChatService liveChat;
     @Autowired FavoritePropertyService favorites;
     @Autowired JwtUtils jwt;
     @MockitoBean AddressParseService parser;
@@ -551,6 +554,133 @@ class PropertyApprovalIntegrationTest {
         InteractionEntity row = new InteractionEntity(); row.setProperty(properties.getReferenceById(propertyId));
         row.setSender(sender); row.setReceiver(receiver); row.setInteractionType(type); row.setStatus(status);
         interactions.save(row);
+    }
+
+    PropertyDTO appointmentProperty() {
+        PropertyDTO property = create();
+        tx.executeWithoutResult(status -> properties.findById(property.getId()).orElseThrow().setStatus(StatusProperty.PUBLISHED.getStatus()));
+        if (interactionTypes.findFirstByCode("MESSAGE") == null) {
+            InteractionTypeEntity type = new InteractionTypeEntity(); type.setCode("MESSAGE"); type.setName("Tin nhắn"); interactionTypes.save(type);
+        }
+        return property;
+    }
+    String appointmentBody(Integer customerId, String time) throws Exception {
+        Map<String, Object> body = new HashMap<>();
+        body.put("date", java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(2).toString());
+        body.put("time", time); body.put("note", "Gặp tại sảnh chính");
+        if (customerId != null) body.put("customerId", customerId);
+        return json.writeValueAsString(body);
+    }
+    long proposeAppointment(Integer propertyId, String time) throws Exception {
+        liveChat.send(other.getUsername(), propertyId, new LiveChatService.SendRequest(owner.getId(), "Quan tâm hẹn xem"));
+        String response = mvc.perform(post("/api/secure/properties/" + propertyId + "/appointments")
+                .header("Authorization", bearer(owner)).contentType("application/json").content(appointmentBody(other.getId(), time)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("PENDING"))
+                .andExpect(jsonPath("$.data.origin").value("SELLER")).andReturn().getResponse().getContentAsString();
+        return json.readTree(response).path("data").path("id").asLong();
+    }
+
+    @Test void customerAppointmentAppearsInChatAndCompletesWithSupport() throws Exception {
+        PropertyDTO property = appointmentProperty();
+        String response = mvc.perform(post("/api/secure/properties/" + property.getId() + "/appointments")
+                .header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(null, "10:30")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ACCEPTED"))
+                .andExpect(jsonPath("$.data.origin").value("CUSTOMER")).andReturn().getResponse().getContentAsString();
+        long id = json.readTree(response).path("data").path("id").asLong();
+        String expected = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).plusDays(2)
+                .atTime(10, 30).atZone(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).toInstant().toString();
+        mvc.perform(get("/api/secure/chat/properties/" + property.getId() + "/messages").param("partnerId", owner.getId().toString()).header("Authorization", bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].appointment.id").value(id))
+                .andExpect(jsonPath("$.data[0].appointment.scheduledAt").value(expected));
+        mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"DECLINED\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/secure/properties/" + property.getId() + "/appointments").param("customerId", other.getId().toString()).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value(id));
+        mvc.perform(post("/api/secure/seller/customers/completed").header("Authorization", bearer(owner)).contentType("application/json")
+                .content("[{\"propertyId\":" + property.getId() + ",\"senderId\":" + other.getId() + "}]"))
+                .andExpect(status().isOk());
+        assertEquals(com.ndnt.model.enums.AppointmentStatus.COMPLETED, appointments.findById(id).orElseThrow().getStatus());
+        mvc.perform(get("/api/secure/seller/customers").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.content[0].status").value(0));
+        mvc.perform(get("/api/secure/chat/properties/" + property.getId() + "/messages").param("partnerId", owner.getId().toString()).header("Authorization", bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].appointment.status").value("COMPLETED"));
+    }
+
+    @Test void sellerAppointmentIsPrivateAndCustomerResponseIsIdempotent() throws Exception {
+        PropertyDTO property = appointmentProperty(); long id = proposeAppointment(property.getId(), "11:00");
+        Integer messageId = tx.execute(status -> appointments.findById(id).orElseThrow().getMessage().getId());
+        mvc.perform(post("/api/secure/interactions").header("Authorization", bearer(other)).contentType("application/json")
+                .content("{\"id\":" + messageId + ",\"message\":\"Đã hoàn tất\",\"status\":0}"))
+                .andExpect(status().isConflict());
+        for (UserEntity forbidden : List.of(owner, staff, admin)) {
+            mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(forbidden)).contentType("application/json").content("{\"decision\":\"ACCEPTED\"}"))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/api/secure/properties/" + property.getId() + "/appointments").param("customerId", other.getId().toString()).header("Authorization", bearer(staff)))
+                .andExpect(status().isForbidden());
+        long before = interactions.count();
+        for (int repeat = 0; repeat < 2; repeat++) {
+            mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"ACCEPTED\"}"))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("ACCEPTED"));
+        }
+        assertEquals(before + 1, interactions.count());
+        mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"DECLINED\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/secure/chat/properties/" + property.getId() + "/context").param("partnerId", other.getId().toString()).header("Authorization", bearer(owner)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.sellerId").value(owner.getId()));
+    }
+
+    @Test void pendingAppointmentBlocksCompletionAndDeclineOrExpiryCanCloseSupport() throws Exception {
+        PropertyDTO property = appointmentProperty(); long id = proposeAppointment(property.getId(), "12:00");
+        String completion = "[{\"propertyId\":" + property.getId() + ",\"senderId\":" + other.getId() + "}]";
+        mvc.perform(post("/api/secure/seller/customers/completed").header("Authorization", bearer(owner)).contentType("application/json").content(completion))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/secure/appointments/" + id + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"DECLINED\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("DECLINED"));
+        mvc.perform(post("/api/secure/seller/customers/completed").header("Authorization", bearer(owner)).contentType("application/json").content(completion))
+                .andExpect(status().isOk());
+        assertEquals(com.ndnt.model.enums.AppointmentStatus.DECLINED, appointments.findById(id).orElseThrow().getStatus());
+        long expired = proposeAppointment(property.getId(), "13:00");
+        tx.executeWithoutResult(status -> appointments.findById(expired).orElseThrow().setScheduledAt(Instant.now().minusSeconds(60)));
+        mvc.perform(post("/api/secure/appointments/" + expired + "/response").header("Authorization", bearer(other)).contentType("application/json").content("{\"decision\":\"ACCEPTED\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(get("/api/secure/properties/" + property.getId() + "/appointments").header("Authorization", bearer(other)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[1].status").value("EXPIRED"));
+        mvc.perform(post("/api/secure/interactions/completed").header("Authorization", bearer(owner)).contentType("application/json").content(completion))
+                .andExpect(status().isOk());
+        assertEquals(com.ndnt.model.enums.AppointmentStatus.EXPIRED, appointments.findById(expired).orElseThrow().getStatus());
+    }
+
+    @Test void appointmentRejectsPastDuplicateHiddenListingAndForgedCustomer() throws Exception {
+        PropertyDTO hidden = create();
+        mvc.perform(post("/api/secure/properties/" + hidden.getId() + "/appointments").header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(null, "10:30")))
+                .andExpect(status().isNotFound());
+        PropertyDTO property = appointmentProperty();
+        String path = "/api/secure/properties/" + property.getId() + "/appointments";
+        mvc.perform(post(path).contentType("application/json").content(appointmentBody(null, "10:30"))).andExpect(status().isUnauthorized());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(staff.getId(), "10:30"))).andExpect(status().isForbidden());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content("{\"date\":\"2020-01-01\",\"time\":\"10:30\"}")).andExpect(status().isUnprocessableEntity());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content("{\"date\":\"invalid\",\"time\":\"10:30\"}")).andExpect(status().isBadRequest());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(null, "10:30"))).andExpect(status().isOk());
+        mvc.perform(post(path).header("Authorization", bearer(other)).contentType("application/json").content(appointmentBody(null, "10:30"))).andExpect(status().isConflict());
+    }
+
+    @Test void concurrentOppositeAppointmentResponsesCommitOnlyOneDecision() throws Exception {
+        PropertyDTO property = appointmentProperty(); long id = proposeAppointment(property.getId(), "14:00");
+        long before = interactions.count(); CountDownLatch start = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Integer>> results = new ArrayList<>();
+            for (String decision : List.of("ACCEPTED", "DECLINED")) results.add(pool.submit(() -> {
+                start.await();
+                try { appointmentService.respond(other.getUsername(), id, decision); return 200; }
+                catch (PropertyProblem problem) { return problem.getStatus(); }
+            }));
+            start.countDown();
+            List<Integer> statuses = new ArrayList<>(); for (Future<Integer> result : results) statuses.add(result.get(15, TimeUnit.SECONDS));
+            Collections.sort(statuses); assertEquals(List.of(200, 409), statuses);
+            assertEquals(before + 1, interactions.count());
+        } finally { pool.shutdownNow(); }
     }
 
     @Test void adminTemplatesRenderUnderRealSecurity() throws Exception {

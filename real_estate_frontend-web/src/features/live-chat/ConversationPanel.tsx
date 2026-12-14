@@ -4,6 +4,8 @@ import { Link } from "../../components/ui/Navigation";
 import { useChat } from "./context";
 import { useConversation } from "./useConversation";
 import { formatDate } from "../../utils/format";
+import { AppointmentCard } from "../../entities/appointment/AppointmentCard";
+import { AppointmentForm } from "../../entities/appointment/AppointmentForm";
 
 interface Props {
   propertyId: number;
@@ -39,13 +41,17 @@ export function ConversationPanel({ propertyId, partnerId, seller = false, activ
         {onClose && <button type="button" className="icon-button" onClick={onClose} aria-label="Đóng khung chat"><X size={20} /></button>}
       </div>
     </header>
+    {seller && thread.context?.sellerId === chat.profile?.id && !thread.loading && !thread.error &&
+      <div className="conversation-appointment-tools"><AppointmentForm propertyId={propertyId} customerId={partnerId}
+        onBooked={() => { thread.retry(); chat.refresh(); }} /></div>}
     <div ref={history} className="conversation-history" onScroll={() => {
       const element = history.current;
       if (element) followLatest.current = element.scrollHeight - element.scrollTop - element.clientHeight < 80;
     }} aria-label="Lịch sử tin nhắn" role="log" aria-live="polite" aria-relevant="additions">
       {thread.loading ? <p role="status">Đang tải lịch sử…</p> : thread.error ? <div role="alert"><p>{thread.error}</p><button className="button button-secondary" onClick={thread.retry}>Tải lại</button></div>
-        : thread.messages?.length ? thread.messages.map(message => <article key={message.id} className={`chat-bubble${message.senderId === chat.profile?.id ? " mine" : ""}`}>
-          <p>{message.message}</p><time>{formatDate(message.timestamp || message.createdDate)}</time>
+        : thread.messages?.length ? thread.messages.map(message => <article key={message.id} className={`chat-bubble${message.senderId === chat.profile?.id ? " mine" : ""}${message.appointment ? " has-appointment" : ""}`}>
+          {message.appointment ? <AppointmentCard appointment={message.appointment} viewerId={chat.profile?.id}
+            onChanged={() => { thread.retry(); chat.refresh(); }} /> : <p>{message.message}</p>}<time>{formatDate(message.timestamp || message.createdDate)}</time>
         </article>) : <p className="chat-start-note">Chưa có tin nhắn. Gửi câu hỏi về bất động sản này để bắt đầu trao đổi.</p>}
     </div>
     <form className="conversation-composer" onSubmit={async event => {

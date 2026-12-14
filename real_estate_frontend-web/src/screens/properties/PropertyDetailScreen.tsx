@@ -7,6 +7,7 @@ import { State } from "../../components/ui/State";
 import { formatDate, formatMoney, statusLabel } from "../../utils/format";
 import { useChat } from "../../features/live-chat/context";
 import { PropertyChat } from "../../features/live-chat/PropertyChat";
+import { AppointmentForm } from "../../entities/appointment/AppointmentForm";
 
 export function PropertyDetailPage({ owned = false }: { owned?: boolean }) {
   const { id = "" } = useParams();
@@ -170,6 +171,8 @@ export function PropertyDetailPage({ owned = false }: { owned?: boolean }) {
               propertyId={property.id} partnerId={property.userId} partnerName={property.userFullname}
               propertyTitle={property.title} disabled={!chat.profile} />
               : property.userId === chat.profile?.id ? <Link className="button button-secondary full" to="/seller/customers">Xem khách quan tâm</Link> : <p>Chưa thể mở chat với chủ tin này.</p>}
+            {property.userId && chat.profile && property.userId !== chat.profile.id &&
+              <AppointmentForm key={`appointment:${property.id}:${chat.profile.id}`} propertyId={property.id} onBooked={() => chat.refresh()} />}
             <small>Hãy xác minh thông tin trước khi thực hiện giao dịch.</small>
           </aside>}
         </div>
