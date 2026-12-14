@@ -7,10 +7,41 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Pageable;
 
 import java.util.List;
 
 public interface InteractionRepository extends JpaRepository<InteractionEntity, Integer>, JpaSpecificationExecutor<InteractionEntity> {
+    interface SellerCustomerCounts {
+        long getTotal();
+        long getWaiting();
+    }
+
+    // The newest interaction ID defines a customer–property group's status, matching the customer list.
+    @Query(value = """
+            select count(*) as total, coalesce(sum(case when latest.status = 1 then 1 else 0 end), 0) as waiting
+            from interaction latest
+            join (
+                select max(i.id) as latest_id
+                from interaction i join property p on p.id = i.property_id
+                where p.user_id = :sellerId and (i.sender_id <> :sellerId or i.receiver_id <> :sellerId)
+                group by i.property_id, case when i.sender_id <> :sellerId then i.sender_id else i.receiver_id end
+            ) customer_groups on customer_groups.latest_id = latest.id
+            """, nativeQuery = true)
+    SellerCustomerCounts countSellerCustomerGroups(@Param("sellerId") Integer sellerId);
+
+    @Query("""
+            select i from InteractionEntity i
+            join fetch i.property p join fetch i.sender join fetch i.receiver join fetch i.interactionType
+            where p.user.id = :sellerId and (i.sender.id <> :sellerId or i.receiver.id <> :sellerId)
+            and i.id = (
+                select max(j.id) from InteractionEntity j where j.property.id = p.id
+                and (case when j.sender.id <> :sellerId then j.sender.id else j.receiver.id end) =
+                    (case when i.sender.id <> :sellerId then i.sender.id else i.receiver.id end)
+            ) order by i.id desc
+            """)
+    List<InteractionEntity> findLatestSellerCustomers(@Param("sellerId") Integer sellerId, Pageable pageable);
+
     List<InteractionEntity> findByProperty_IdAndSender_Id(Integer propertyId, Integer senderId);
 
     List<InteractionEntity> findByReceiver_IdOrderByIdDesc(Integer receiverId);

@@ -28,3 +28,11 @@ If applying SQL manually in MySQL Workbench, select the configured application d
 ## Write and cleanup behavior
 
 Property saves lock the parent row, validate ownership/retained URLs, enforce at most 10 images with no duplicates, and persist the requested order in the same transaction. New uploads keep rollback cleanup intents. Removed images are retired after commit; cleanup checks SQL references before deleting any object. Rolling back a save restores metadata and preserves retained objects. Backfill preserves all existing managed objects even if a legacy gallery exceeds the current upload limit; it does not delete excess images.
+
+## Seller overview
+
+`GET /api/secure/seller/overview`, authenticated by the existing system JWT, returns the normal `{message,data}` envelope. The service resolves the current active user from the security context; it never accepts a seller ID from the client.
+
+`data` contains `totalProperties`, `publishedProperties`, `pendingProperties`, `rejectedProperties`, `deletedProperties`, `totalCustomers`, `waitingCustomers`, `recentProperties` (at most 4), and `recentCustomers` (at most 5). Property counters use SQL grouping. Customer counters group by customer/property and use the newest interaction ID's status, matching the existing customer screen; self-interactions and other owners' properties are excluded. Recent properties keep modified/created descending order with ID as the tie breaker. The endpoint has no R2 dependency for reads and does not load the complete property/interaction history into memory.
+
+Controller: `controllers/api/dashboard/SellerOverviewApiController`; service contract/implementation: `services/interfaces/dashboard/SellerOverviewService`, `services/impl/dashboard/SellerOverviewServiceImpl`; SQL access stays in `repositories/PropertyRepository` and `InteractionRepository`.

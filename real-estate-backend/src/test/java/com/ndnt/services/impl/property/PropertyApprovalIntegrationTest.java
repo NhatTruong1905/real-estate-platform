@@ -62,8 +62,11 @@ class PropertyApprovalIntegrationTest {
     @Autowired PropertyTypeRepository types;
     @Autowired PropertyCategoryRepository categories;
     @Autowired AssignmentPropertyRepository assignments;
+    @Autowired InteractionRepository interactions;
+    @Autowired InteractionTypeRepository interactionTypes;
     @Autowired PropertyImageRepository propertyImages;
     @Autowired ImageStorageService imageStorage;
+    @Autowired SellerCustomerService sellerCustomers;
     @Autowired FavoritePropertyService favorites;
     @Autowired JwtUtils jwt;
     @MockitoBean AddressParseService parser;
@@ -502,6 +505,52 @@ class PropertyApprovalIntegrationTest {
         update.setImages(List.of(first, first));
         assertThrows(PropertyProblem.class, () -> service.saveOwnedProperty(update));
         verify(objectStorage, never()).listPropertyImages(anyInt());
+    }
+
+    @Test void overviewAggregatesOnlyTheAuthenticatedOwnersDataAndLimitsRecentLists() throws Exception {
+        List<PropertyDTO> owned = new ArrayList<>();
+        for (int i = 0; i < 6; i++) owned.add(create());
+        tx.executeWithoutResult(status -> {
+            properties.findById(owned.get(0).getId()).orElseThrow().setStatus(StatusProperty.PUBLISHED.getStatus());
+            properties.findById(owned.get(1).getId()).orElseThrow().setStatus(StatusProperty.REJECTED.getStatus());
+            properties.findById(owned.get(2).getId()).orElseThrow().setStatus(StatusProperty.DELETED.getStatus());
+        });
+        InteractionTypeEntity type = new InteractionTypeEntity(); type.setCode("OVERVIEW" + owner.getId()); type.setName("Liên hệ");
+        type = interactionTypes.save(type);
+        activity(owned.get(0).getId(), other, owner, type, 1);
+        activity(owned.get(0).getId(), owner, other, type, 0); // Latest reply defines this group's status.
+        activity(owned.get(1).getId(), other, owner, type, 1);
+        activity(owned.get(1).getId(), staff, owner, type, 1);
+        activity(owned.get(1).getId(), owner, owner, type, 1); // Self-interaction is excluded.
+        auth(other); PropertyDTO foreign = service.saveOwnedProperty(form());
+        activity(foreign.getId(), owner, other, type, 1);
+        clearInvocations(objectStorage);
+        mvc.perform(get("/api/secure/seller/overview").header("Authorization", bearer(owner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalProperties").value(6))
+                .andExpect(jsonPath("$.data.publishedProperties").value(1))
+                .andExpect(jsonPath("$.data.pendingProperties").value(3))
+                .andExpect(jsonPath("$.data.rejectedProperties").value(1))
+                .andExpect(jsonPath("$.data.deletedProperties").value(1))
+                .andExpect(jsonPath("$.data.totalCustomers").value(3))
+                .andExpect(jsonPath("$.data.waitingCustomers").value(2))
+                .andExpect(jsonPath("$.data.recentProperties.length()").value(4))
+                .andExpect(jsonPath("$.data.recentCustomers.length()").value(3))
+                .andExpect(jsonPath("$.data.recentCustomers[0].customerId").value(staff.getId()));
+        assertEquals(3, sellerCustomers.getCustomersOfSeller(owner.getUsername(), null, null, null, 1, 5).totalItems());
+        verifyNoInteractions(objectStorage);
+        mvc.perform(get("/api/secure/seller/overview").header("Authorization", bearer(unassigned)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalProperties").value(0))
+                .andExpect(jsonPath("$.data.totalCustomers").value(0))
+                .andExpect(jsonPath("$.data.waitingCustomers").value(0))
+                .andExpect(jsonPath("$.data.recentCustomers.length()").value(0));
+        mvc.perform(get("/api/secure/seller/overview")).andExpect(status().isUnauthorized());
+    }
+
+    void activity(Integer propertyId, UserEntity sender, UserEntity receiver, InteractionTypeEntity type, int status) {
+        InteractionEntity row = new InteractionEntity(); row.setProperty(properties.getReferenceById(propertyId));
+        row.setSender(sender); row.setReceiver(receiver); row.setInteractionType(type); row.setStatus(status);
+        interactions.save(row);
     }
 
     @Test void adminTemplatesRenderUnderRealSecurity() throws Exception {

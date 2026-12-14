@@ -13,6 +13,14 @@ import java.util.Collection;
 import java.util.List;
 
 public interface PropertyRepository extends JpaRepository<PropertyEntity, Integer>, JpaSpecificationExecutor<PropertyEntity> {
+    interface StatusCount {
+        String getStatus();
+        long getTotal();
+    }
+
+    @Query("select p.status as status, count(p) as total from PropertyEntity p where p.user.id = :userId group by p.status")
+    List<StatusCount> countOwnedByStatus(@Param("userId") Integer userId);
+
     @Query("select p from PropertyEntity p where p.id > :after order by p.id")
     List<PropertyEntity> indexPage(@Param("after") Integer after, org.springframework.data.domain.Pageable page);
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)

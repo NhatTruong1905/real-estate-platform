@@ -1,26 +1,19 @@
 import { useEffect, useState } from "react";
-import { sellerApi } from "../services/api/seller/sellerApi";
-import { customerApi } from "../services/api/seller/customerApi";
-import type { CustomerPage } from "../services/api/seller/customerApi";
-import type { Property } from "../types";
-
-interface OverviewData { properties: Property[]; customers: CustomerPage; waiting: number }
+import { overviewApi } from "../services/api/seller/overviewApi";
+import type { SellerOverviewData } from "../services/api/seller/overviewApi";
 
 export function useSellerOverview() {
   const [revision, setRevision] = useState(0);
-  const [result, setResult] = useState<{ revision: number; data?: OverviewData; error?: string }>();
+  const [result, setResult] = useState<{ revision: number; data?: SellerOverviewData; error?: string }>();
   useEffect(() => {
     let active = true;
-    Promise.all([
-      sellerApi.listMyProperties(AbortSignal.timeout(20_000)),
-      customerApi.list(new URLSearchParams({ page: "1", limit: "5" })),
-      customerApi.list(new URLSearchParams({ page: "1", limit: "1", status: "1" })),
-    ]).then(([properties, customers, pending]) => {
-      if (active) setResult({ revision, data: { properties, customers, waiting: pending.totalItems } });
+    const controller = new AbortController();
+    overviewApi.get(controller.signal).then((data) => {
+      if (active) setResult({ revision, data });
     }).catch((error: unknown) => {
       if (active) setResult({ revision, error: error instanceof Error ? error.message : "Không tải được tổng quan." });
     });
-    return () => { active = false; };
+    return () => { active = false; controller.abort(); };
   }, [revision]);
   return { data: result?.revision === revision ? result.data : undefined,
     error: result?.revision === revision ? result.error : undefined,
