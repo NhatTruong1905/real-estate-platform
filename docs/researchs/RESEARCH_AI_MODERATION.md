@@ -122,9 +122,11 @@ Backend phải kiểm tra schema, mã lỗi được phép, mức độ lỗi v�
 |---|---|
 | Đủ dữ liệu, không có lỗi và thuộc nhóm được phép tự duyệt | `PUBLISHED` |
 | Thiếu thông tin hoặc có mâu thuẫn rõ ràng có thể sửa | `CHANGES_REQUIRED` |
-| Có nghi vấn, bằng chứng chưa đủ hoặc ngoài phạm vi tự duyệt | `HUMAN_REVIEW` |
+| Có nghi vấn, bằng chứng chưa đủ hoặc ngoài phạm vi tự duyệt | `HUMAN_REVIEW` (tự động gửi email thông báo tới danh sách Gmail nhân viên kiểm duyệt đã cấu hình để kiểm tra thủ công) |
 | Vi phạm điều kiện từ chối đã quy định rõ | `REJECTED` theo quyền tự động được cấu hình hoặc quyết định staff |
-| AI lỗi, timeout hoặc kết quả không hợp lệ | Giữ `PENDING_REVIEW`, retry có giới hạn; hết lượt chuyển `HUMAN_REVIEW` |
+| AI lỗi, timeout hoặc kết quả không hợp lệ | Giữ `PENDING_REVIEW`, retry có giới hạn; hết lượt chuyển `HUMAN_REVIEW` và gửi email tới danh sách Gmail nhân viên kiểm duyệt |
+
+> **Quyết định đã chốt:** Giữ trạng thái nghiệp vụ riêng **`HUMAN_REVIEW`** cho các trường hợp khó, thiếu bằng chứng, hoặc AI lỗi sau khi hết lượt retry; khi tin chuyển sang `HUMAN_REVIEW`, hệ thống tự động gửi email thông báo (kèm mã tin, tiêu đề, danh sách lỗi/nghi vấn AI phát hiện và link mở nhanh trang duyệt) tới **toàn bộ danh sách Gmail nhân viên kiểm duyệt đang kích hoạt** do Admin cấu hình.
 
 Nếu có nhiều lỗi, áp dụng thứ tự ưu tiên được quy định trong chính sách; không để gợi ý của AI trực tiếp quyết định trạng thái. Không sử dụng riêng điểm độ tin cậy do AI tự chấm để cho phép xuất bản.
 
@@ -148,6 +150,7 @@ Các nhóm dữ liệu tối thiểu:
 - **Tác vụ kiểm duyệt:** mã tin, phiên bản, trạng thái xử lý, số lần thử, lỗi gần nhất và thời điểm thử tiếp theo.
 - **Kết quả kiểm duyệt:** mã lỗi, bằng chứng, đề xuất AI, quyết định cuối cùng, phiên bản chính sách, mô hình và prompt.
 - **Quyết định staff:** người thao tác, lý do, trạng thái trước/sau và thời gian xử lý.
+- **Danh sách Gmail nhân viên kiểm duyệt (chỉ Admin quản lý):** lưu bền vững trong DB (ví dụ bảng `moderation_reviewer_email` gồm `id`, `email` duy nhất, `staff_name`/ghi chú tùy chọn, `enabled`, `updated_by`, `updated_at`), kiểm tra định dạng email/Gmail hợp lệ và lọc trùng. Nếu danh sách đang bật trống, hệ thống fallback về hộp thư mặc định `property.mail.review-inbox` và ghi cảnh báo log.
 
 Yêu cầu bắt buộc:
 
@@ -155,14 +158,16 @@ Yêu cầu bắt buộc:
 2. Khi áp dụng kết quả phải kiểm tra phiên bản còn hiện hành và tin chưa được staff quyết định; kết quả cũ không được ghi đè nội dung mới hoặc quyết định của staff.
 3. Worker có cơ chế nhận tác vụ và hết hạn quyền xử lý để khôi phục khi tiến trình dừng giữa chừng.
 4. Retry có giới hạn và khoảng chờ tăng dần; hết lượt chuyển staff và ghi nhận nguyên nhân.
-5. Ghi trạng thái và lịch sử nhất quán; thông báo có cơ chế chống gửi trùng.
-6. Chỉ các thành phần và vai trò được cấp quyền mới có thể đổi trạng thái kiểm duyệt.
+5. Ghi trạng thái và lịch sử nhất quán; thông báo gửi tới từng Gmail nhân viên khi tin vào `HUMAN_REVIEW` đi qua cơ chế Outbox và có khóa chống gửi trùng theo `(property_id, listing_version, event_type, recipient_email)`.
+6. Chỉ các thành phần và vai trò được cấp quyền mới có thể đổi trạng thái kiểm duyệt; thao tác xem/thêm/bật-tắt/xóa danh sách Gmail nhân viên kiểm duyệt bắt buộc kiểm tra chặt quyền **`ROLE_ADMIN`** ở cả tầng giao diện lẫn Backend.
 
 ## 9. Giao diện tối thiểu
 
 **Người đăng:** xem trạng thái, lý do cần chỉnh sửa và gửi lại phiên bản đã sửa. Thông báo phải phân biệt tin đã tiếp nhận với tin đã được xuất bản.
 
-**Staff:** xem nội dung tin, lỗi theo từng trường, bằng chứng và đề xuất xử lý; có thể duyệt, yêu cầu sửa hoặc từ chối kèm lý do. Cho phép lọc tin cần xử lý và xem lịch sử quyết định.
+**Staff:** xem nội dung tin, lọc riêng hàng đợi `HUMAN_REVIEW`, xem lỗi theo từng trường, bằng chứng và đề xuất xử lý của AI; có thể duyệt, yêu cầu sửa hoặc từ chối kèm lý do và xem lịch sử quyết định.
+
+**Admin (chỉ hiển thị với `ROLE_ADMIN`):** ngoài quyền quản trị chung, có thêm mục **Cấu hình Gmail nhân viên kiểm duyệt** cho phép nhập/thêm nhiều địa chỉ Gmail nhân viên, bật/tắt hoặc xóa người nhận thông báo khi có tin chuyển sang `HUMAN_REVIEW`. Khu vực cấu hình này **ẩn hoàn toàn** với Staff và User thường, đồng thời được bảo vệ phân quyền `ROLE_ADMIN` ở Backend (trả `403 Forbidden` nếu gọi trái phép).
 
 ## 10. Lộ trình triển khai MVP
 
