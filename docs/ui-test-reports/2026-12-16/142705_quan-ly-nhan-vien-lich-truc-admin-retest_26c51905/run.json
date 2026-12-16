@@ -1,0 +1,241 @@
+{
+  "run_id": "142705_quan-ly-nhan-vien-lich-truc-admin-retest_26c51905",
+  "feature": "quan-ly-nhan-vien-lich-truc-admin-retest",
+  "base_url": "http://localhost:8080",
+  "started_at": "2026-12-16T14:27:05.530880+07:00",
+  "status": "RUNNING",
+  "scope": [
+    "1. Quản lý nhân viên (/admin/staff): hiển thị danh sách, số ca theo tuần, tìm kiếm, lọc, xem chi tiết, lưu Gmail & bật/tắt kiểm duyệt trên fixture, validation Gmail sai/trùng, tài khoản bị khóa không bật kiểm duyệt.",
+    "2. Phân công (/admin/staff/{id}): chọn khoảng ngày/thứ/ca, xem trước/quay lại/xác nhận, chống trùng, gỡ ca không ảnh hưởng nhân viên khác, validation ngày/thứ/ca/quá khứ/ca đã bắt đầu, concurrency 2 phiên Admin.",
+    "3. Thời khóa biểu (/admin/staff-schedule): 7 ngày, 2 ca, giờ, tên nhân viên, chuyển tuần, đánh dấu hôm nay/ca hiện tại/ô chưa phân công, click tên mở chi tiết, đánh dấu nhân viên tắt nhận việc hoặc bị khóa.",
+    "4. Kế thừa và thao tác tuần: tuần tương lai hiển thị kế thừa dự kiến, sao chép tuần trước, để trống tuần, tuần tiếp theo kế thừa tuần trống, chặn thay thế tuần đã bắt đầu.",
+    "5. Cấu hình giờ ca: validation giờ không hợp lệ/chồng nhau/qua ngày; kiểm tra khả năng lưu và dọn an toàn (không sửa dữ liệu thật nếu không cô lập/dọn được).",
+    "6. Phân quyền: Admin đầy đủ, Staff chỉ xem thời khóa biểu (kiểm tra URL trực tiếp), User thường bị chặn (kiểm tra URL trực tiếp).",
+    "Ngoài phạm vi: email HUMAN_REVIEW theo ca, nhận việc, bàn giao tin tồn và kiểm duyệt AI."
+  ],
+  "accounts": [
+    {
+      "alias": "customer",
+      "username": "admin",
+      "role": "ADMIN"
+    },
+    {
+      "alias": "seller",
+      "username": "hoangnam",
+      "role": "USER/SELLER"
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC01",
+      "title": "Quản lý nhân viên (/admin/staff) - Hiển thị danh sách nhân viên và số ca theo tuần",
+      "steps": [],
+      "expected": "Trang /admin/staff hiển thị danh sách nhân viên kèm số ca theo tuần được chọn.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC02",
+      "title": "Quản lý nhân viên (/admin/staff) - Tìm kiếm theo tên, tài khoản hoặc Gmail",
+      "steps": [],
+      "expected": "Tìm kiếm theo tên, username hoặc Gmail lọc đúng danh sách nhân viên.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC03",
+      "title": "Quản lý nhân viên (/admin/staff) - Lọc trạng thái bật/tắt nhận kiểm duyệt",
+      "steps": [],
+      "expected": "Bộ lọc trạng thái bật/tắt nhận kiểm duyệt lọc chính xác nhân viên tương ứng.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC04",
+      "title": "Quản lý nhân viên (/admin/staff) - Click nhân viên mở chi tiết (/admin/staff/{id})",
+      "steps": [],
+      "expected": "Click nhân viên chuyển sang trang chi tiết /admin/staff/{id} hiển thị thông tin nhân viên và phân công.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC05",
+      "title": "Quản lý nhân viên (/admin/staff/{id}) - Lưu Gmail nhận việc và bật/tắt tham gia kiểm duyệt (trên fixture)",
+      "steps": [],
+      "expected": "Cập nhật Gmail hợp lệ và bật/tắt tham gia kiểm duyệt trên fixture lưu thành công và giữ nguyên sau reload.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC06",
+      "title": "Quản lý nhân viên (/admin/staff/{id}) - Từ chối Gmail sai định dạng hoặc trùng nhân viên khác",
+      "steps": [],
+      "expected": "Gmail sai định dạng hoặc trùng với nhân viên khác bị từ chối với thông báo lỗi rõ ràng.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC07",
+      "title": "Quản lý nhân viên (/admin/staff/{id}) - Tài khoản bị khóa không được bật nhận kiểm duyệt",
+      "steps": [],
+      "expected": "Tài khoản Staff bị khóa không thể bật trạng thái nhận kiểm duyệt.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC08",
+      "title": "Phân công (/admin/staff/{id}) - Chọn khoảng ngày, các thứ, 1 hoặc 2 ca; xem trước, quay lại hoặc xác nhận lưu",
+      "steps": [],
+      "expected": "Hiển thị xem trước đúng danh sách ca, cho phép quay lại sửa hoặc xác nhận lưu thành công.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC09",
+      "title": "Phân công (/admin/staff/{id}) - Thêm lại phân công đã có không tạo trùng",
+      "steps": [],
+      "expected": "Phân công lại ca đã tồn tại cho cùng nhân viên không tạo bản ghi trùng lặp.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC10",
+      "title": "Phân công (/admin/staff/{id}) - Gỡ các ca đã chọn, không ảnh hưởng nhân viên khác",
+      "steps": [],
+      "expected": "Gỡ ca đã chọn xóa đúng ca của nhân viên fixture, giữ nguyên ca của nhân viên khác.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC11",
+      "title": "Phân công (/admin/staff/{id}) - Từ chối khoảng ngày sai, thiếu thứ/ca, ngày quá khứ hoặc ca đã bắt đầu",
+      "steps": [],
+      "expected": "Hệ thống từ chối các đầu vào phân công không hợp lệ với thông báo lỗi phù hợp.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC12",
+      "title": "Phân công (/admin/staff/{id}) - Hai phiên Admin cùng sửa (2 context tách biệt): không âm thầm ghi đè",
+      "steps": [],
+      "expected": "Phiên Admin với dữ liệu cũ bị chặn xung đột (optimistic locking/version), không âm thầm ghi đè thay đổi mới.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC13",
+      "title": "Thời khóa biểu (/admin/staff-schedule) - Hiển thị 7 ngày, 2 ca, giờ, tên nhân viên; chuyển tuần trước/sau/hiện tại và chọn ngày",
+      "steps": [],
+      "expected": "Hiển thị đủ 7 ngày, 2 ca, giờ và tên nhân viên; chuyển tuần bằng nút và chọn ngày hoạt động chính xác.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC14",
+      "title": "Thời khóa biểu (/admin/staff-schedule) - Đánh dấu hôm nay, ca hiện tại, ô chưa phân công; Admin click tên mở chi tiết",
+      "steps": [],
+      "expected": "Hôm nay và ca hiện tại được đánh dấu rõ; ô trống hiển thị trạng thái chưa phân công; Admin click tên nhân viên mở /admin/staff/{id}.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC15",
+      "title": "Thời khóa biểu (/admin/staff-schedule) - Nhân viên tắt nhận việc hoặc bị khóa được đánh dấu không nhận tin",
+      "steps": [],
+      "expected": "Nhân viên tắt nhận việc hoặc tài khoản bị khóa hiển thị nhãn/đánh dấu không nhận tin trên thời khóa biểu.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC16",
+      "title": "Kế thừa và thao tác tuần - Tuần tương lai chưa có lịch hiển thị lịch kế thừa dự kiến",
+      "steps": [],
+      "expected": "Tuần tương lai chưa được lưu hiển thị lịch kế thừa dự kiến từ tuần gần nhất trước đó.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC17",
+      "title": "Kế thừa và thao tác tuần - Sao chép tuần trước, để trống tuần, tuần tiếp theo kế thừa tuần trống",
+      "steps": [],
+      "expected": "Sao chép tuần trước lưu đúng; để trống tuần tải lại vẫn trống; tuần tiếp theo kế thừa trạng thái trống (chỉ chạy nếu cô lập an toàn và dọn được).",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC18",
+      "title": "Kế thừa và thao tác tuần - Không cho thay thế toàn bộ tuần đã bắt đầu",
+      "steps": [],
+      "expected": "Không cho phép sao chép/thay thế hoặc để trống toàn bộ tuần đã bắt đầu (tuần hiện tại/quá khứ).",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC19",
+      "title": "Cấu hình giờ ca - Từ chối giờ bắt đầu/kết thúc không hợp lệ, qua ngày hoặc hai ca chồng nhau",
+      "steps": [],
+      "expected": "Hệ thống từ chối giờ ca không hợp lệ, qua ngày hoặc hai ca chồng nhau.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC20",
+      "title": "Cấu hình giờ ca - Lưu hai ca hợp lệ; áp dụng cho tuần mới, tuần đã lưu giữ nguyên giờ",
+      "steps": [],
+      "expected": "Lưu hai ca hợp lệ áp dụng cho tuần mới và giữ nguyên giờ tuần đã lưu (chỉ chạy mutation nếu có thể cô lập và dọn sạch qua UI).",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC21",
+      "title": "Phân quyền - Admin truy cập và quản lý đầy đủ",
+      "steps": [],
+      "expected": "Admin truy cập được /admin/staff, /admin/staff/{id}, /admin/staff-schedule và các chức năng quản lý.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC22",
+      "title": "Phân quyền - Staff chỉ xem thời khóa biểu; bị chặn khi truy cập URL quản lý nhân viên hoặc sửa lịch",
+      "steps": [],
+      "expected": "Staff xem được /admin/staff-schedule nhưng không có quyền sửa và bị chặn khi truy cập trực tiếp /admin/staff, /admin/staff/{id}.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    },
+    {
+      "id": "TC23",
+      "title": "Phân quyền - User thường không truy cập các trang nội bộ Admin/Staff (URL trực tiếp)",
+      "steps": [],
+      "expected": "User thường bị từ chối/chuyển hướng khi truy cập trực tiếp /admin/staff, /admin/staff/{id}, /admin/staff-schedule.",
+      "actual": "",
+      "status": "NOT_RUN",
+      "evidence": []
+    }
+  ],
+  "bugs": [],
+  "test_data": [],
+  "limitations": [],
+  "notes": []
+}
