@@ -155,7 +155,7 @@ Backend hiện có enum `PENDING`, `PUBLISHED`, `REJECTED`, `DELETED`. Luồng e
 - Backend đối chiếu định danh với tác vụ gốc; kết quả sai schema hoặc bằng chứng không hợp lệ là lỗi phân tích, không được coi là tin đạt.
 - Staff phải ghi lý do khi yêu cầu sửa hoặc từ chối; lý do từ chối dẫn điều khoản đã áp dụng. Lưu người thao tác, thời điểm, trạng thái trước/sau và kết quả AI để đối chiếu.
 - Người đăng chỉ xem trạng thái và lý do dành cho tin của mình. **[CẦN CHỐT]** Trường thông tin nội bộ nào chỉ staff được xem.
-- Chỉ staff/admin được cấp quyền nghiệp vụ mới được duyệt. Chỉ `ROLE_ADMIN` được xem/thêm/bật-tắt/xóa danh sách Gmail nhận thông báo; Backend kiểm tra quyền và trả `403` khi truy cập trái phép.
+- Chỉ staff/admin được cấp quyền nghiệp vụ mới được duyệt. Chỉ `ROLE_ADMIN` quản lý nhân viên, Gmail nhận việc và lịch phân ca; Backend kiểm tra quyền và trả `403` khi truy cập trái phép. Xem [đặc tả lịch trực và điều phối](../backend/STAFF_SCHEDULING_AND_MODERATION_ROUTING.md).
 - Nội dung tin là dữ liệu không đáng tin cậy; không thực thi chỉ dẫn trong tin. AI không có quyền sửa DB hoặc xuất bản. Chỉ gửi dữ liệu cần thiết cho dịch vụ AI.
 
 ## 8. Retry, xử lý đồng thời và thông báo
@@ -164,9 +164,9 @@ Backend hiện có enum `PENDING`, `PUBLISHED`, `REJECTED`, `DELETED`. Luồng e
 - Khóa chống xử lý trùng theo tin, phiên bản và lần kiểm duyệt. Áp dụng kết quả phải kiểm tra phiên bản hiện hành và quyết định staff trong thao tác cập nhật nhất quán.
 - **[CẦN CHỐT]** Đề xuất tối đa 3 lần gọi AI tổng cộng, chờ 30 giây trước lần 2 và 120 giây trước lần 3; timeout mỗi lần cần đo thực tế trước khi chốt.
 - AI timeout, không sẵn sàng hoặc trả kết quả không hợp lệ đều không cho phép xuất bản. Hết lượt thử chuyển `HUMAN_REVIEW`, ghi rõ nguyên nhân kỹ thuật.
-- Khi vào `HUMAN_REVIEW`, gửi email qua Outbox tới toàn bộ Gmail nhân viên đang bật do Admin cấu hình. Email gồm mã tin, tiêu đề, lỗi/nghi vấn hoặc lý do chuyển staff, và link trang duyệt.
-- Nếu không có người nhận đang bật: fallback `property.mail.review-inbox`, ghi cảnh báo log.
-- Chống gửi trùng theo `(property_id, listing_version, event_type, recipient_email)`. Retry gửi mail không làm tạo quyết định kiểm duyệt mới.
+- Khi vào `HUMAN_REVIEW`, Backend xác định nhân viên đang trực theo ngày/ca giờ Việt Nam và lịch Admin phân công; gửi email Outbox tới Gmail của người trực đủ điều kiện, không gửi đại trà mọi nhân viên đang bật. Email gồm mã tin, tiêu đề, lỗi/nghi vấn hoặc lý do chuyển staff, và link trang duyệt. Quy tắc hai ca, kế thừa tuần, claim và bàn giao xem [đặc tả riêng](../backend/STAFF_SCHEDULING_AND_MODERATION_ROUTING.md).
+- Ngoài ca hoặc không có người trực đủ điều kiện: giữ `HUMAN_REVIEW`, fallback `property.mail.review-inbox`, ghi cảnh báo và điều phối tin chưa nhận ở ca kế tiếp. Không có fallback vẫn phải lưu hàng đợi chưa phân công.
+- Thông báo staff chống trùng theo tin, phiên bản, lần duyệt, đợt điều phối, loại sự kiện và người nhận; khóa đợt điều phối phải bền vững, retry không tạo đợt mới. Bàn giao ca là đợt mới hợp lệ. Email kết quả cho người đăng giữ cơ chế chống trùng theo sự kiện/phiên bản. Retry gửi mail không làm tạo quyết định kiểm duyệt mới.
 - Người đăng nhận thông báo phân biệt rõ: đã tiếp nhận, cần sửa, đã xuất bản, bị từ chối. **[CẦN CHỐT]** Có thông báo riêng khi chuyển staff không và kênh gửi nào ngoài email.
 - Email kết quả duyệt dùng chung hành vi cho quyết định tự động và staff. Khi cần sửa/từ chối, email gồm mã tin, trường lỗi, lý do, bằng chứng phù hợp và link sửa/gửi lại; không gửi thông tin nội bộ hoặc dữ liệu tin của người khác.
 
@@ -225,3 +225,4 @@ Phạm vi tự duyệt đã chốt là toàn bộ nhóm tin bán/cho thuê; đá
 | 16/12/2026 | Ghi nhận ngưỡng dữ liệu cơ bản theo chủ dự án; bổ sung Agent gọi tool truy vấn tiêu đề trùng, bằng chứng và xử lý lỗi tool | Hướng dùng tool và ngưỡng cơ bản đã thống nhất; chi tiết còn đánh dấu cần rà soát |
 | 16/12/2026 | Mở phạm vi sang bán/cho thuê; ghi nhận đồng ý nguyên tắc giá, diện tích, địa chỉ, thuộc tính và pháp lý; làm rõ loại giao dịch khác loại bất động sản | Đã ghi nhận theo chủ dự án; còn đối chiếu quy tắc hiện có khi triển khai |
 | 16/12/2026 | Chốt tự duyệt mọi nhóm tin đạt và email người đăng; ca khó email staff; tìm trùng cùng người đăng; cho gửi lại tin từ chối; cho giá thỏa thuận; tách chính sách nội dung/spam | Đã ghi nhận quyết định chủ dự án; ngưỡng giá 10.000 VND và nội dung file riêng còn chờ rà soát |
+| 16/12/2026 | Thay gửi đại trà HUMAN_REVIEW bằng điều phối theo nhân viên trực; bổ sung đặc tả Admin quản lý nhân viên, lịch tuần/hai ca và kế thừa lịch | Yêu cầu chủ dự án; giờ ca và các đề xuất vận hành nằm trong đặc tả riêng |
