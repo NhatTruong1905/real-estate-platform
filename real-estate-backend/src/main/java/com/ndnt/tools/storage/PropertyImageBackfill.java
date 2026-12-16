@@ -13,7 +13,6 @@ import java.nio.file.*;
 import java.sql.*;
 import java.util.*;
 
-/** Explicit, one-off tool. Never runs on application startup and never changes R2 objects. */
 public final class PropertyImageBackfill {
     public static void main(String[] args) throws Exception {
         boolean apply = Arrays.asList(args).contains("--apply");
@@ -43,7 +42,6 @@ public final class PropertyImageBackfill {
                 }
                 connection.setAutoCommit(false);
                 try {
-                    // Existing save/delete flows lock these same parent rows. Hold locks through listing + commit.
                     List<Integer> ids = new ArrayList<>();
                     try (var statement = connection.createStatement(); var rows = statement.executeQuery(
                             "select id from property order by id" + (apply ? " for update" : ""))) {
@@ -113,7 +111,6 @@ public final class PropertyImageBackfill {
         if (optional && !Files.exists(file)) return;
         Properties properties = new Properties();
         try (var reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) { properties.load(reader); }
-        // System properties/environment take priority over local files; secret overrides base configuration.
         if (name.contains("secret")) {
             environment.getPropertySources().addBefore("application.properties", new PropertiesPropertySource(name, properties));
         } else environment.getPropertySources().addLast(new PropertiesPropertySource(name, properties));
