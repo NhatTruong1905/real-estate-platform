@@ -1,4 +1,4 @@
-# Chính sách kiểm duyệt tin đăng bán bất động sản — v1
+# Chính sách kiểm duyệt tin đăng bán và cho thuê bất động sản — v1
 
 > **Trạng thái: BẢN NHÁP — chờ chủ dự án kiểm tra và chỉnh sửa.**
 > Tài liệu này đề xuất chính sách để triển khai, chưa mô tả tính năng đã có trong ứng dụng. Các mục ghi **[CẦN CHỐT]** chưa phải yêu cầu chính thức.
@@ -14,12 +14,12 @@ Giảm thời gian kiểm tra tin của staff, trả lý do rõ ràng cho ngư�
 
 Phạm vi v1:
 
-- Tin **đăng bán** bất động sản; kiểm tra tiêu đề, mô tả, giá, diện tích, địa chỉ, loại bất động sản và thông tin được khai báo.
+- Tin **đăng bán hoặc cho thuê** bất động sản; kiểm tra tiêu đề, mô tả, giá, diện tích, địa chỉ, loại bất động sản và thông tin được khai báo.
 - Kiểm tra sự hiện diện và số lượng ảnh; kiểm tra tiêu đề trùng bằng truy vấn DB thông qua tool của Agent. Phân tích nội dung ảnh, OCR, phát hiện tin trùng theo ngữ nghĩa/toàn bộ nội dung và gian lận nâng cao để giai đoạn sau.
 - AI chỉ phân tích và đưa ra đề xuất; Backend áp dụng chính sách, staff xử lý các trường hợp cần xác minh.
 - AI không xác nhận quyền sở hữu, giấy tờ hợp pháp hay tình trạng tranh chấp từ lời khai của người đăng.
 
-**[CẦN CHỐT]** Các loại bất động sản được hỗ trợ trong lần triển khai đầu và cách xử lý tin cho thuê đi vào luồng này.
+**Đã thống nhất:** loại giao dịch chỉ cần thuộc **bán** hoặc **cho thuê**. Loại bất động sản (nhà, đất, căn hộ…) tiếp tục đối chiếu danh mục hiện có, không bổ sung giới hạn riêng cho v1. Đây là phần mở rộng phạm vi so với tài liệu nghiên cứu ban đầu chỉ xét tin bán.
 
 ## 2. Chế độ vận hành ban đầu
 
@@ -33,7 +33,7 @@ Phạm vi v1:
 
 ## 3. Dữ liệu bắt buộc và ngưỡng kiểm tra
 
-Các ngưỡng cơ bản dưới đây được ghi nhận theo ý kiến chủ dự án: giữ các đề xuất ban đầu và bổ sung kiểm tra tiêu đề trùng qua tool truy vấn DB. Đây là chính sách để triển khai; chưa thay đổi validation hay mã ứng dụng. Các chi tiết trước đây chưa có giá trị cụ thể vẫn được đánh dấu **[CẦN CHỐT]**.
+Các ngưỡng cơ bản dưới đây được ghi nhận theo ý kiến chủ dự án: giữ các đề xuất ban đầu, áp dụng cho cả bán/cho thuê và bổ sung kiểm tra tiêu đề trùng qua tool truy vấn DB. Chủ dự án đã đồng ý nguyên tắc kiểm tra giá, diện tích, địa chỉ, thuộc tính khác và pháp lý khai báo. Đây là chính sách để triển khai; chưa thay đổi validation hay mã ứng dụng. Những lựa chọn chưa được xác định cụ thể, như hỗ trợ giá thỏa thuận và sai số so sánh, vẫn được đánh dấu **[CẦN CHỐT]**.
 
 ### 3.1. Dữ liệu bắt buộc và ngưỡng cơ bản
 
@@ -41,14 +41,14 @@ Các ngưỡng cơ bản dưới đây được ghi nhận theo ý kiến chủ 
 |---|---|---|
 | Tiêu đề | Bắt buộc, sau khi trim còn 10–150 ký tự; kiểm tra trùng trong DB | Kiểm tra độ dài bằng quy tắc cố định; Agent gọi tool tìm tiêu đề trùng, xem mục 3.2 |
 | Mô tả | Bắt buộc, sau khi trim còn 50–10.000 ký tự | Kiểm tra độ dài bằng quy tắc cố định; AI phân tích nội dung và mâu thuẫn |
-| Loại giao dịch | Bắt buộc, thuộc phạm vi đăng bán | Đối chiếu danh mục giao dịch hiện có |
-| Loại bất động sản | Bắt buộc, thuộc danh mục đang sử dụng | **[CẦN CHỐT]** Danh sách loại hỗ trợ ở lần triển khai đầu |
+| Loại giao dịch | Bắt buộc, là bán hoặc cho thuê | Đối chiếu mã giao dịch hiện có; giá và đơn vị phải phù hợp giao dịch |
+| Loại bất động sản | Bắt buộc, thuộc danh mục đang sử dụng | Tái sử dụng danh mục hiện có, không giới hạn thêm loại nhà/đất/căn hộ ở v1 |
 | Giá | Số dương và đơn vị hợp lệ khi nhập giá cụ thể | **[CẦN CHỐT]** Có cho phép “thỏa thuận” không; nếu có phải biểu diễn riêng, không dùng giá 0 |
-| Diện tích | Bắt buộc có diện tích phù hợp loại bất động sản; số dương, có loại diện tích và đơn vị rõ ràng | **[CẦN CHỐT]** Loại diện tích bắt buộc theo từng loại bất động sản |
-| Địa chỉ | Bắt buộc, đủ thông tin xác định khu vực; khớp cấu trúc địa chỉ hiện có | **[CẦN CHỐT]** Mức chi tiết bắt buộc và phần được công khai |
+| Diện tích | Bắt buộc có diện tích phù hợp loại bất động sản; số dương, có loại diện tích và đơn vị rõ ràng | Giữ quy tắc hiện có theo loại bất động sản; phân biệt đất, xây dựng và sử dụng khi đối chiếu |
+| Địa chỉ | Bắt buộc, đủ thông tin xác định khu vực; khớp cấu trúc địa chỉ hiện có | Tái sử dụng mức chi tiết bắt buộc và quy tắc công khai hiện có |
 | Ảnh | Ít nhất 1 ảnh đã tải lên thành công | Giới hạn tối đa, định dạng và dung lượng tái sử dụng quy định upload hiện có; cần đối chiếu khi triển khai |
-| Thuộc tính khác | Nếu có phải thuộc danh mục và đúng loại dữ liệu | **[CẦN CHỐT]** Trường bổ sung bắt buộc theo từng loại bất động sản |
-| Pháp lý khai báo | Nếu có, được lưu như thông tin do người đăng cung cấp | **[CẦN CHỐT]** Có bắt buộc không và trường hợp phải chuyển staff; AI không xác thực pháp lý |
+| Thuộc tính khác | Nếu có phải thuộc danh mục và đúng loại dữ liệu | Tái sử dụng các trường bắt buộc hiện có; v1 không bổ sung yêu cầu bắt buộc mới |
+| Pháp lý khai báo | Nếu có, được lưu như thông tin do người đăng cung cấp | V1 không bổ sung yêu cầu bắt buộc mới; AI không xác thực pháp lý, chỉ đánh dấu tuyên bố cần bằng chứng để staff kiểm tra |
 
 Độ dài tiêu đề và mô tả tính trên văn bản sau trim, thống nhất cách đếm giữa Backend và Client khi triển khai. Chuẩn hóa để tìm trùng là bước riêng, không tự thay đổi nội dung gốc của người đăng.
 
@@ -71,7 +71,7 @@ Kiểm tra này hỗ trợ kiểm duyệt, không đặt ràng buộc duy nhất
 
 Lỗi sai kiểu dữ liệu, thiếu dữ liệu tối thiểu để tiếp nhận hoặc giá trị ngoài miền hợp lệ được API trả ngay theo hợp đồng lỗi hiện có. Với tin đã được tiếp nhận, lỗi chất lượng nội dung được lưu thành kết quả kiểm duyệt. **[CẦN CHỐT]** Danh sách cụ thể cho từng lớp để tránh trả lỗi trùng hoặc mâu thuẫn.
 
-Chuẩn hóa đơn vị trước khi so sánh. Phân biệt diện tích đất, xây dựng và sử dụng. Không coi hai con số khác loại diện tích là mâu thuẫn. Trường hợp chưa xác định được cùng đơn vị, cùng đối tượng hoặc cùng loại giá thì chuyển staff, không tự kết luận sai.
+Chuẩn hóa đơn vị trước khi so sánh. Phân biệt diện tích đất, xây dựng và sử dụng. Không coi hai con số khác loại diện tích là mâu thuẫn. Với tin cho thuê, phải xét cả kỳ tính giá (tháng, năm…) và phạm vi thuê (cả căn, phòng…) trước khi so sánh; không coi giá bán và giá thuê là cùng loại giá. Trường hợp chưa xác định được cùng đơn vị, cùng đối tượng hoặc cùng loại giá thì chuyển staff, không tự kết luận sai.
 
 ## 4. Danh mục lỗi kiểm duyệt dự kiến
 
@@ -90,7 +90,7 @@ Hành động trong bảng là đề xuất nghiệp vụ sau khi kiểm tra đ�
 | `AREA_CONFLICT` | Hai giá trị cùng loại diện tích mâu thuẫn rõ ràng | Quy tắc/AI | Hai trường hoặc trích dẫn liên quan | medium | Yêu cầu sửa; chuyển staff nếu chưa rõ |
 | `PRICE_CONFLICT` | Giá trong nội dung khác giá khai báo sau chuẩn hóa | Quy tắc/AI | Hai giá trị, đơn vị và ngữ cảnh | medium | Yêu cầu sửa; chuyển staff nếu chưa rõ |
 | `ADDRESS_CONFLICT` | Địa chỉ trong nội dung không khớp địa chỉ khai báo | Quy tắc/AI | Các trường hoặc trích dẫn mâu thuẫn | medium | Chuyển staff |
-| `OUT_OF_SCOPE` | Nội dung ngoài phạm vi tin bán bất động sản | Quy tắc/AI | Loại giao dịch hoặc đoạn nội dung thể hiện phạm vi | medium | Chuyển staff |
+| `OUT_OF_SCOPE` | Nội dung ngoài phạm vi tin bán hoặc cho thuê bất động sản | Quy tắc/AI | Loại giao dịch hoặc đoạn nội dung thể hiện phạm vi | medium | Chuyển staff |
 | `SPAM_SUSPECTED` | Nội dung có dấu hiệu quảng cáo lặp hoặc không phục vụ tin đăng | AI | Trích dẫn cụ thể, giải thích theo chính sách | medium | Chuyển staff |
 | `POLICY_VIOLATION_SUSPECTED` | Có dấu hiệu thuộc nhóm nội dung bị cấm đã định nghĩa | AI | Trích dẫn và điều khoản chính sách tương ứng | high | Chuyển staff |
 | `CLAIM_REQUIRES_VERIFICATION` | Tuyên bố cần bằng chứng vượt khả năng xác minh của hệ thống | AI/staff | Trích dẫn tuyên bố, lý do cần xác minh | medium | Chuyển staff |
@@ -166,6 +166,7 @@ Backend hiện có enum `PENDING`, `PUBLISHED`, `REJECTED`, `DELETED`. Luồng e
 |---|---|
 | Tin đầy đủ, không có lỗi ở chế độ đối chiếu | `HUMAN_REVIEW`, lý do `SHADOW_MODE`, chờ staff |
 | Tin đầy đủ, không có lỗi và thuộc nhóm đã bật tự duyệt | `PUBLISHED` |
+| Tin cho thuê có giá và kỳ tính giá hợp lệ | Thuộc phạm vi v1; xử lý theo cùng chế độ kiểm duyệt như tin bán |
 | Tool tìm thấy tin khác có cùng tiêu đề sau chuẩn hóa | Ghi `DUPLICATE_TITLE_SUSPECTED`, đề xuất chuyển staff để đối chiếu |
 | Gửi lại cùng mã tin, tiêu đề giống phiên bản cũ của chính tin đó | Không báo trùng với chính tin đang duyệt |
 | Tool kiểm tra tiêu đề lỗi | Retry có giới hạn; hết lượt chuyển staff, không coi là đã kiểm tra đạt |
@@ -189,11 +190,12 @@ Backend hiện có enum `PENDING`, `PUBLISHED`, `REJECTED`, `DELETED`. Luồng e
 
 ## 11. Danh sách cần chủ dự án chốt
 
-- [ ] Phạm vi loại giao dịch và loại bất động sản của v1.
+- [x] Phạm vi giao dịch: bán hoặc cho thuê; loại bất động sản theo danh mục hiện có.
 - [x] Ngưỡng cơ bản: tiêu đề 10–150 ký tự, mô tả 50–10.000 ký tự sau trim, ít nhất 1 ảnh; kiểm tra tiêu đề trùng bằng tool truy vấn DB.
-- [ ] Chi tiết theo loại bất động sản, mức địa chỉ bắt buộc và giới hạn upload hiện có.
+- [x] Nguyên tắc giá, diện tích, địa chỉ, thuộc tính khác và pháp lý khai báo: giữ như bảng mục 3.1, tái sử dụng quy tắc hiện có.
+- [ ] Đối chiếu validation, danh mục, đơn vị giá thuê và giới hạn upload thực tế khi triển khai.
 - [ ] Phạm vi tìm tiêu đề trùng, quy ước chuẩn hóa và cách xử lý khi trùng (đề xuất chuyển staff).
-- [ ] Quy tắc giá thỏa thuận, loại diện tích và sai số so sánh.
+- [ ] Hỗ trợ giá thỏa thuận và sai số so sánh giá/diện tích (chưa có giá trị cụ thể).
 - [ ] Danh sách nội dung bị cấm, tiêu chí spam và điều khoản từ chối.
 - [ ] Quyền tự động trong chế độ đối chiếu và nhóm được tự duyệt về sau.
 - [ ] Ánh xạ trạng thái cũ, đặc biệt `REJECTED`; cách gửi lại sau từ chối.
@@ -207,3 +209,4 @@ Backend hiện có enum `PENDING`, `PUBLISHED`, `REJECTED`, `DELETED`. Luồng e
 |---|---|---|
 | 16/12/2026 | Tạo bản nháp từ tài liệu nghiên cứu, bổ sung bảng quy tắc và các câu hỏi cần chốt | Chờ chủ dự án rà soát |
 | 16/12/2026 | Ghi nhận ngưỡng dữ liệu cơ bản theo chủ dự án; bổ sung Agent gọi tool truy vấn tiêu đề trùng, bằng chứng và xử lý lỗi tool | Hướng dùng tool và ngưỡng cơ bản đã thống nhất; chi tiết còn đánh dấu cần rà soát |
+| 16/12/2026 | Mở phạm vi sang bán/cho thuê; ghi nhận đồng ý nguyên tắc giá, diện tích, địa chỉ, thuộc tính và pháp lý; làm rõ loại giao dịch khác loại bất động sản | Đã ghi nhận theo chủ dự án; còn đối chiếu quy tắc hiện có khi triển khai |
