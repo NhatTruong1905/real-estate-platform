@@ -15,7 +15,7 @@ Giảm thời gian kiểm tra tin của staff, trả lý do rõ ràng cho ngư�
 Phạm vi v1:
 
 - Tin **đăng bán** bất động sản; kiểm tra tiêu đề, mô tả, giá, diện tích, địa chỉ, loại bất động sản và thông tin được khai báo.
-- Kiểm tra sự hiện diện và số lượng ảnh. Phân tích nội dung ảnh, OCR, phát hiện tin trùng và gian lận nâng cao để giai đoạn sau.
+- Kiểm tra sự hiện diện và số lượng ảnh; kiểm tra tiêu đề trùng bằng truy vấn DB thông qua tool của Agent. Phân tích nội dung ảnh, OCR, phát hiện tin trùng theo ngữ nghĩa/toàn bộ nội dung và gian lận nâng cao để giai đoạn sau.
 - AI chỉ phân tích và đưa ra đề xuất; Backend áp dụng chính sách, staff xử lý các trường hợp cần xác minh.
 - AI không xác nhận quyền sở hữu, giấy tờ hợp pháp hay tình trạng tranh chấp từ lời khai của người đăng.
 
@@ -33,20 +33,41 @@ Phạm vi v1:
 
 ## 3. Dữ liệu bắt buộc và ngưỡng kiểm tra
 
-Các giá trị sau là **đề xuất để thảo luận**, cần đối chiếu validation và danh mục hiện có trước khi triển khai.
+Các ngưỡng cơ bản dưới đây được ghi nhận theo ý kiến chủ dự án: giữ các đề xuất ban đầu và bổ sung kiểm tra tiêu đề trùng qua tool truy vấn DB. Đây là chính sách để triển khai; chưa thay đổi validation hay mã ứng dụng. Các chi tiết trước đây chưa có giá trị cụ thể vẫn được đánh dấu **[CẦN CHỐT]**.
 
-| Trường | Quy tắc dự kiến | Nội dung cần chốt |
+### 3.1. Dữ liệu bắt buộc và ngưỡng cơ bản
+
+| Trường | Quy tắc kiểm tra v1 | Chi tiết áp dụng |
 |---|---|---|
-| Tiêu đề | Bắt buộc, sau khi trim còn 10–150 ký tự | Giới hạn chính thức và cách đếm ký tự |
-| Mô tả | Bắt buộc, sau khi trim còn 50–10.000 ký tự | Giới hạn chính thức |
-| Loại giao dịch | Thuộc phạm vi đăng bán | Danh mục giao dịch hiện có |
-| Loại bất động sản | Bắt buộc, thuộc danh mục đang sử dụng | Các loại được hỗ trợ ở v1 |
-| Giá | Số dương và đơn vị hợp lệ khi nhập giá cụ thể | Có cho phép “thỏa thuận” không; nếu có phải biểu diễn riêng, không dùng giá 0 |
-| Diện tích | Số dương, có loại diện tích và đơn vị rõ ràng | Diện tích bắt buộc theo từng loại bất động sản |
-| Địa chỉ | Đủ thông tin xác định khu vực; khớp cấu trúc địa chỉ hiện có | Mức chi tiết bắt buộc và phần được công khai |
-| Ảnh | Đề xuất ít nhất 1 ảnh đã tải lên thành công | Số lượng tối thiểu/tối đa; tái sử dụng giới hạn upload hiện có |
-| Thuộc tính khác | Giá trị thuộc danh mục và đúng loại dữ liệu | Trường bắt buộc theo từng loại bất động sản |
-| Pháp lý khai báo | Nếu có, được lưu như thông tin do người đăng cung cấp | Có bắt buộc không; trường hợp phải chuyển staff |
+| Tiêu đề | Bắt buộc, sau khi trim còn 10–150 ký tự; kiểm tra trùng trong DB | Kiểm tra độ dài bằng quy tắc cố định; Agent gọi tool tìm tiêu đề trùng, xem mục 3.2 |
+| Mô tả | Bắt buộc, sau khi trim còn 50–10.000 ký tự | Kiểm tra độ dài bằng quy tắc cố định; AI phân tích nội dung và mâu thuẫn |
+| Loại giao dịch | Bắt buộc, thuộc phạm vi đăng bán | Đối chiếu danh mục giao dịch hiện có |
+| Loại bất động sản | Bắt buộc, thuộc danh mục đang sử dụng | **[CẦN CHỐT]** Danh sách loại hỗ trợ ở lần triển khai đầu |
+| Giá | Số dương và đơn vị hợp lệ khi nhập giá cụ thể | **[CẦN CHỐT]** Có cho phép “thỏa thuận” không; nếu có phải biểu diễn riêng, không dùng giá 0 |
+| Diện tích | Bắt buộc có diện tích phù hợp loại bất động sản; số dương, có loại diện tích và đơn vị rõ ràng | **[CẦN CHỐT]** Loại diện tích bắt buộc theo từng loại bất động sản |
+| Địa chỉ | Bắt buộc, đủ thông tin xác định khu vực; khớp cấu trúc địa chỉ hiện có | **[CẦN CHỐT]** Mức chi tiết bắt buộc và phần được công khai |
+| Ảnh | Ít nhất 1 ảnh đã tải lên thành công | Giới hạn tối đa, định dạng và dung lượng tái sử dụng quy định upload hiện có; cần đối chiếu khi triển khai |
+| Thuộc tính khác | Nếu có phải thuộc danh mục và đúng loại dữ liệu | **[CẦN CHỐT]** Trường bổ sung bắt buộc theo từng loại bất động sản |
+| Pháp lý khai báo | Nếu có, được lưu như thông tin do người đăng cung cấp | **[CẦN CHỐT]** Có bắt buộc không và trường hợp phải chuyển staff; AI không xác thực pháp lý |
+
+Độ dài tiêu đề và mô tả tính trên văn bản sau trim, thống nhất cách đếm giữa Backend và Client khi triển khai. Chuẩn hóa để tìm trùng là bước riêng, không tự thay đổi nội dung gốc của người đăng.
+
+### 3.2. Kiểm tra tiêu đề trùng qua tool
+
+**Đã thống nhất hướng thực hiện:** Agent moderation có thể gọi tool tìm kiếm tiêu đề trong DB bằng truy vấn đơn giản. Việc đối chiếu trùng do Backend/query thực hiện, không cần AI suy đoán từ trí nhớ hay tìm kiếm vector.
+
+Quy ước triển khai đề xuất để chủ dự án rà soát:
+
+1. Tool chỉ đọc, nhận tiêu đề và mã tin đang kiểm duyệt. Backend dùng truy vấn có tham số; Agent không tự tạo hoặc thực thi SQL tùy ý.
+2. Chuẩn hóa tiêu đề bằng trim, gộp khoảng trắng liên tiếp và so sánh không phân biệt hoa/thường; giữ dấu tiếng Việt. So sánh bằng trên tiêu đề đã chuẩn hóa. Tìm bằng từ khóa/`LIKE` nếu có chỉ tạo danh sách ứng viên, không đủ để kết luận trùng chính xác.
+3. Loại trừ chính mã tin đang kiểm duyệt, kể cả các phiên bản cũ của tin đó. Đề xuất kiểm tra tin chưa xóa trên toàn hệ thống; **[CẦN CHỐT]** Có giới hạn theo người đăng hoặc trạng thái tin không.
+4. Tool trả số kết quả và danh sách bằng chứng có giới hạn: mã tin, tiêu đề khớp, trạng thái; không trả thông tin cá nhân không cần thiết. Ghi nhận kết quả tool cùng phiên bản tin đang kiểm tra.
+5. Tiêu đề trùng chỉ là dấu hiệu cần đối chiếu: hai bất động sản khác nhau có thể dùng cùng tiêu đề. **Đề xuất:** tạo `DUPLICATE_TITLE_SUSPECTED` và chuyển staff, chưa tự từ chối hay buộc sửa chỉ dựa trên tiêu đề trùng.
+6. Tool lỗi/timeout không được coi là “không trùng”; ghi lỗi hệ thống và retry có giới hạn theo mục 8, hết lượt chuyển staff.
+
+Kiểm tra này hỗ trợ kiểm duyệt, không đặt ràng buộc duy nhất cho tiêu đề trong DB. Không tìm thấy tiêu đề trùng cũng không chứng minh toàn bộ tin là duy nhất.
+
+### 3.3. Phân lớp validation và chuẩn hóa
 
 Lỗi sai kiểu dữ liệu, thiếu dữ liệu tối thiểu để tiếp nhận hoặc giá trị ngoài miền hợp lệ được API trả ngay theo hợp đồng lỗi hiện có. Với tin đã được tiếp nhận, lỗi chất lượng nội dung được lưu thành kết quả kiểm duyệt. **[CẦN CHỐT]** Danh sách cụ thể cho từng lớp để tránh trả lỗi trùng hoặc mâu thuẫn.
 
@@ -62,6 +83,7 @@ Hành động trong bảng là đề xuất nghiệp vụ sau khi kiểm tra đ�
 | `INVALID_PRICE` | Giá hoặc đơn vị giá không hợp lệ | Quy tắc | Trường, giá trị và điều kiện bị vi phạm | medium | Yêu cầu sửa |
 | `INVALID_AREA` | Diện tích hoặc đơn vị không hợp lệ | Quy tắc | Trường, giá trị và điều kiện bị vi phạm | medium | Yêu cầu sửa |
 | `TITLE_LENGTH_INVALID` | Tiêu đề ngoài giới hạn đã chốt | Quy tắc | Độ dài thực tế, giới hạn | low | Yêu cầu sửa |
+| `DUPLICATE_TITLE_SUSPECTED` | Tool tìm thấy tiêu đề trùng sau chuẩn hóa, khác mã tin | Tool truy vấn DB | Mã tin khớp, tiêu đề và kết quả đối chiếu | medium | Đề xuất chuyển staff; không tự từ chối chỉ vì trùng tiêu đề |
 | `DESCRIPTION_LENGTH_INVALID` | Mô tả ngoài giới hạn đã chốt | Quy tắc | Độ dài thực tế, giới hạn | low | Yêu cầu sửa |
 | `INSUFFICIENT_IMAGES` | Số ảnh hợp lệ ít hơn quy định | Quy tắc | Số ảnh thực tế, tối thiểu | medium | Yêu cầu sửa |
 | `INVALID_ATTRIBUTE` | Thuộc tính không thuộc danh mục cho phép | Quy tắc | Tên trường và giá trị | medium | Yêu cầu sửa |
@@ -78,14 +100,14 @@ Hành động trong bảng là đề xuất nghiệp vụ sau khi kiểm tra đ�
 
 **[CẦN CHỐT]** Định nghĩa cụ thể nội dung bị cấm, dấu hiệu spam, sai số cho phép khi so sánh giá/diện tích và điều kiện từ chối. Khi chưa chốt điều kiện từ chối, AI chỉ đánh dấu nghi vấn để staff xử lý.
 
-Lỗi hệ thống như `AI_TIMEOUT`, `AI_INVALID_RESULT`, `AI_UNAVAILABLE`, và lý do điều phối như `SHADOW_MODE` được ghi riêng, không hiển thị như lỗi nội dung do người đăng gây ra.
+Lỗi hệ thống như `AI_TIMEOUT`, `AI_INVALID_RESULT`, `AI_UNAVAILABLE`, `TITLE_LOOKUP_FAILED`, và lý do điều phối như `SHADOW_MODE` được ghi riêng, không hiển thị như lỗi nội dung do người đăng gây ra.
 
 ## 5. Chính sách quyết định
 
 Backend áp dụng thứ tự sau; `suggested_action` của AI chỉ là dữ liệu tham khảo:
 
 1. Kết quả thuộc phiên bản cũ hoặc tin đã được staff quyết định: bỏ qua kết quả, lưu dấu vết; không cập nhật trạng thái.
-2. Xử lý chưa hoàn tất hoặc AI lỗi: giữ `PENDING_REVIEW`, retry theo mục 8; hết lượt chuyển `HUMAN_REVIEW`.
+2. Xử lý chưa hoàn tất, AI lỗi hoặc tool kiểm tra tiêu đề lỗi: giữ `PENDING_REVIEW`, retry theo mục 8; hết lượt chuyển `HUMAN_REVIEW`.
 3. Chế độ đối chiếu: chuyển `HUMAN_REVIEW` để staff quyết định, đính kèm toàn bộ kết quả đã thu thập.
 4. Khi đã cho phép tự động: có điều kiện từ chối đã được định nghĩa và cấp quyền tự động rõ ràng thì mới `REJECTED`; ngoài phạm vi quyền này chuyển staff.
 5. Có nghi vấn, thiếu bằng chứng hoặc yêu cầu xác minh: `HUMAN_REVIEW`, kể cả khi đồng thời có lỗi có thể sửa.
@@ -144,6 +166,9 @@ Backend hiện có enum `PENDING`, `PUBLISHED`, `REJECTED`, `DELETED`. Luồng e
 |---|---|
 | Tin đầy đủ, không có lỗi ở chế độ đối chiếu | `HUMAN_REVIEW`, lý do `SHADOW_MODE`, chờ staff |
 | Tin đầy đủ, không có lỗi và thuộc nhóm đã bật tự duyệt | `PUBLISHED` |
+| Tool tìm thấy tin khác có cùng tiêu đề sau chuẩn hóa | Ghi `DUPLICATE_TITLE_SUSPECTED`, đề xuất chuyển staff để đối chiếu |
+| Gửi lại cùng mã tin, tiêu đề giống phiên bản cũ của chính tin đó | Không báo trùng với chính tin đang duyệt |
+| Tool kiểm tra tiêu đề lỗi | Retry có giới hạn; hết lượt chuyển staff, không coi là đã kiểm tra đạt |
 | Tiêu đề “diện tích đất 80 m²”, mô tả “diện tích đất 100 m²”, cùng một bất động sản | `AREA_CONFLICT`; đề xuất yêu cầu sửa, staff xác nhận trong chế độ đối chiếu |
 | Diện tích đất 80 m², tổng diện tích sàn 160 m² | Không kết luận mâu thuẫn chỉ vì hai số khác nhau |
 | Giá 3 tỷ cho cả căn, mô tả 50 triệu/m² | Chuẩn hóa và kiểm tra đủ dữ liệu trước khi kết luận; chưa rõ thì chuyển staff |
@@ -165,7 +190,9 @@ Backend hiện có enum `PENDING`, `PUBLISHED`, `REJECTED`, `DELETED`. Luồng e
 ## 11. Danh sách cần chủ dự án chốt
 
 - [ ] Phạm vi loại giao dịch và loại bất động sản của v1.
-- [ ] Trường bắt buộc theo từng loại; giới hạn tiêu đề, mô tả, số ảnh.
+- [x] Ngưỡng cơ bản: tiêu đề 10–150 ký tự, mô tả 50–10.000 ký tự sau trim, ít nhất 1 ảnh; kiểm tra tiêu đề trùng bằng tool truy vấn DB.
+- [ ] Chi tiết theo loại bất động sản, mức địa chỉ bắt buộc và giới hạn upload hiện có.
+- [ ] Phạm vi tìm tiêu đề trùng, quy ước chuẩn hóa và cách xử lý khi trùng (đề xuất chuyển staff).
 - [ ] Quy tắc giá thỏa thuận, loại diện tích và sai số so sánh.
 - [ ] Danh sách nội dung bị cấm, tiêu chí spam và điều khoản từ chối.
 - [ ] Quyền tự động trong chế độ đối chiếu và nhóm được tự duyệt về sau.
@@ -179,3 +206,4 @@ Backend hiện có enum `PENDING`, `PUBLISHED`, `REJECTED`, `DELETED`. Luồng e
 | Ngày | Thay đổi | Trạng thái |
 |---|---|---|
 | 16/12/2026 | Tạo bản nháp từ tài liệu nghiên cứu, bổ sung bảng quy tắc và các câu hỏi cần chốt | Chờ chủ dự án rà soát |
+| 16/12/2026 | Ghi nhận ngưỡng dữ liệu cơ bản theo chủ dự án; bổ sung Agent gọi tool truy vấn tiêu đề trùng, bằng chứng và xử lý lỗi tool | Hướng dùng tool và ngưỡng cơ bản đã thống nhất; chi tiết còn đánh dấu cần rà soát |
