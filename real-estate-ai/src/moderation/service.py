@@ -35,8 +35,6 @@ class ModerationService:
         result = AnalysisResult.model_validate(
             await self.analyzer.analyze(request, titles)
         )
-        # Model evidence can only quote fields of the current listing. Rule/tool
-        # evidence is created by application code, never accepted from the model.
         data = request.listing.model_dump()
         for issue in result.issues:
             for evidence in issue.evidence:

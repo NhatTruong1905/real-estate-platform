@@ -19,7 +19,6 @@ public class StaffScheduleWeek {
     @Column(nullable=false) private LocalTime secondStart;
     @Column(nullable=false) private LocalTime secondEnd;
     @Version private Long version;
-    // Incremented even when only child assignments change, for optimistic form checks.
     @Column(nullable=false) private long revision;
     @OneToMany(mappedBy="week", cascade=CascadeType.ALL, orphanRemoval=true)
     private List<StaffShiftAssignment> assignments = new ArrayList<>();

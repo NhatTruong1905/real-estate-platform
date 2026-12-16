@@ -1,5 +1,3 @@
--- Apply once before deploying staff scheduling (ddl-auto=none).
--- Existing accounts/roles are reused. No schedules or staff are enabled by default.
 BEGIN;
 CREATE TABLE staff_schedule_config (
     id INTEGER PRIMARY KEY CHECK (id=1), version BIGINT NOT NULL DEFAULT 0,
