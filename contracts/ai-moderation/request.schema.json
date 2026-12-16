@@ -1,0 +1,198 @@
+{
+  "$defs": {
+    "ListingSnapshot": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "maxLength": 2000,
+          "title": "Title",
+          "type": "string"
+        },
+        "description": {
+          "maxLength": 20000,
+          "title": "Description",
+          "type": "string"
+        },
+        "transaction_type": {
+          "enum": [
+            "sale",
+            "rent"
+          ],
+          "title": "Transaction Type",
+          "type": "string"
+        },
+        "property_type": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Property Type",
+          "type": "string"
+        },
+        "price_mode": {
+          "enum": [
+            "fixed",
+            "negotiable"
+          ],
+          "title": "Price Mode",
+          "type": "string"
+        },
+        "price": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price"
+        },
+        "price_basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "total",
+                "per_m2",
+                "per_month",
+                "per_year",
+                "other"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Price Basis"
+        },
+        "currency": {
+          "const": "VND",
+          "default": "VND",
+          "title": "Currency",
+          "type": "string"
+        },
+        "area_m2": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "string"
+            }
+          ],
+          "title": "Area M2"
+        },
+        "area_type": {
+          "enum": [
+            "land",
+            "construction",
+            "usable"
+          ],
+          "title": "Area Type",
+          "type": "string"
+        },
+        "address": {
+          "maxLength": 2000,
+          "title": "Address",
+          "type": "string"
+        },
+        "image_count": {
+          "maximum": 1000,
+          "minimum": 0,
+          "title": "Image Count",
+          "type": "integer"
+        },
+        "attributes": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Attributes",
+          "type": "object"
+        },
+        "legal_declaration": {
+          "anyOf": [
+            {
+              "maxLength": 5000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Legal Declaration"
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "transaction_type",
+        "property_type",
+        "price_mode",
+        "area_m2",
+        "area_type",
+        "address",
+        "image_count"
+      ],
+      "title": "ListingSnapshot",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "task_id": {
+      "maxLength": 100,
+      "minLength": 1,
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "listing_id": {
+      "exclusiveMinimum": 0,
+      "title": "Listing Id",
+      "type": "integer"
+    },
+    "listing_version": {
+      "exclusiveMinimum": 0,
+      "title": "Listing Version",
+      "type": "integer"
+    },
+    "policy_version": {
+      "const": "moderation-v1",
+      "default": "moderation-v1",
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "listing": {
+      "$ref": "#/$defs/ListingSnapshot"
+    }
+  },
+  "required": [
+    "task_id",
+    "listing_id",
+    "listing_version",
+    "listing"
+  ],
+  "title": "ModerationRequest",
+  "type": "object"
+}
