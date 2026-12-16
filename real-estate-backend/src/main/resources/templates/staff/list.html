@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head}"></head>
+<body th:replace="~{layout/base :: main('staff', ~{::#staff-content})}">
+<div id="staff-content">
+    <div class="d-flex justify-content-between align-items-center mb-4"><div><p class="text-muted mb-1">Đội ngũ kiểm duyệt</p><h3>Nhân viên &amp; phân ca</h3></div>
+        <a th:href="@{/admin/staff-schedule}" class="btn btn-outline-primary">Thời khóa biểu</a></div>
+    <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
+    <form th:action="@{/admin/staff}" method="get" class="card card-body mb-4">
+        <div class="row g-3 align-items-end"><div class="col-md-4"><label for="q" class="form-label">Tìm nhân viên</label><input id="q" name="q" class="form-control" th:value="${q}" placeholder="Tên, tài khoản hoặc Gmail"></div>
+            <div class="col-md-3"><label for="week" class="form-label">Ngày trong tuần cần xem</label><input type="date" id="week" name="week" th:value="${selectedWeek}" class="form-control" required></div>
+            <div class="col-md-3"><label for="enabled" class="form-label">Nhận kiểm duyệt</label><select id="enabled" name="enabled" class="form-select"><option value="">Tất cả</option><option value="true" th:selected="${enabled == true}">Đang bật</option><option value="false" th:selected="${enabled == false}">Đang tắt</option></select></div>
+            <div class="col-md-2"><button class="btn btn-primary">Tìm kiếm</button></div></div>
+    </form>
+    <div class="card card-body"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nhân viên</th><th>Gmail nhận việc</th><th>Tài khoản</th><th>Nhận kiểm duyệt</th><th>Số ca/tuần</th><th></th></tr></thead>
+        <tbody><tr th:each="p : ${staff}"><td><a th:href="@{/admin/staff/{id}(id=${p.id},week=${selectedWeek})}" th:text="${p.name}"></a><div class="small text-muted" th:text="${p.username}"></div></td>
+            <td th:text="${p.email.isEmpty() ? 'Chưa cấu hình' : p.email}"></td><td th:text="${p.active ? 'Hoạt động' : 'Bị khóa'}"></td><td th:text="${p.enabled ? 'Đang bật' : 'Đang tắt'}"></td><td th:text="${p.shifts}"></td><td><a th:href="@{/admin/staff/{id}(id=${p.id},week=${selectedWeek})}" class="btn btn-sm btn-outline-primary">Phân công</a></td></tr>
+        <tr th:if="${staff.isEmpty()}"><td colspan="6" class="text-center text-muted py-4">Chưa có nhân viên phù hợp.</td></tr></tbody></table></div>
+        <p class="text-muted small mb-0">Danh sách sử dụng tài khoản có vai trò nhân viên. <a th:href="@{/admin/users-list}">Quản lý tài khoản</a></p></div>
+</div></body></html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout/base :: head}"></head>
+<body th:replace="~{layout/base :: main('staff', ~{::#staff-content})}"><div id="staff-content">
+    <h3 th:text="${preview.remove ? 'Xác nhận gỡ phân công' : 'Xác nhận thêm phân công'}"></h3><p th:text="${person.name + ' · ' + preview.from + ' → ' + preview.to}"></p>
+    <div class="alert alert-info">Chỉ thay đổi nhân viên và các ô dưới đây. Lịch của nhân viên khác được giữ nguyên. Các tuần chưa có lịch sẽ kế thừa tuần trước trước khi áp dụng thay đổi.</div>
+    <div class="card card-body mb-3"><div class="table-responsive" style="max-height:420px"><table class="table"><thead><tr><th>Ngày</th><th>Ca</th><th>Hiện trạng (có tính kế thừa)</th></tr></thead><tbody><tr th:each="slot : ${preview.slots}"><td th:text="${slot.date}"></td><td th:text="${slot.shift}"></td><td th:text="${slot.exists ? 'Đã phân công' : 'Chưa phân công'}"></td></tr></tbody></table></div></div>
+    <form th:action="@{/admin/staff/{id}/assignments(id=${preview.staffId})}" method="post">
+        <input type="hidden" name="from" th:value="${preview.from}"><input type="hidden" name="to" th:value="${preview.to}"><input type="hidden" name="remove" th:value="${preview.remove}"><input type="hidden" name="versions" th:value="${preview.versions}">
+        <input th:each="day : ${preview.days}" type="hidden" name="days" th:value="${day}"><input th:each="shift : ${preview.shifts}" type="hidden" name="shifts" th:value="${shift}">
+        <button class="btn" th:classappend="${preview.remove ? 'btn-danger' : 'btn-primary'}">Xác nhận lưu</button> <a th:href="@{/admin/staff/{id}(id=${preview.staffId})}" class="btn btn-outline-secondary">Quay lại</a>
+    </form>
+</div></body></html>
