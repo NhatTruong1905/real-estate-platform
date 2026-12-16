@@ -3,14 +3,14 @@
   "feature": "quan-ly-nhan-vien-lich-truc-admin-retest",
   "base_url": "http://localhost:8080",
   "started_at": "2026-12-16T14:27:05.530880+07:00",
-  "status": "RUNNING",
+  "status": "FAIL",
   "scope": [
     "1. Quản lý nhân viên (/admin/staff): hiển thị danh sách, số ca theo tuần, tìm kiếm, lọc, xem chi tiết, lưu Gmail & bật/tắt kiểm duyệt trên fixture, validation Gmail sai/trùng, tài khoản bị khóa không bật kiểm duyệt.",
     "2. Phân công (/admin/staff/{id}): chọn khoảng ngày/thứ/ca, xem trước/quay lại/xác nhận, chống trùng, gỡ ca không ảnh hưởng nhân viên khác, validation ngày/thứ/ca/quá khứ/ca đã bắt đầu, concurrency 2 phiên Admin.",
     "3. Thời khóa biểu (/admin/staff-schedule): 7 ngày, 2 ca, giờ, tên nhân viên, chuyển tuần, đánh dấu hôm nay/ca hiện tại/ô chưa phân công, click tên mở chi tiết, đánh dấu nhân viên tắt nhận việc hoặc bị khóa.",
     "4. Kế thừa và thao tác tuần: tuần tương lai hiển thị kế thừa dự kiến, sao chép tuần trước, để trống tuần, tuần tiếp theo kế thừa tuần trống, chặn thay thế tuần đã bắt đầu.",
-    "5. Cấu hình giờ ca: validation giờ không hợp lệ/chồng nhau/qua ngày; kiểm tra khả năng lưu và dọn an toàn (không sửa dữ liệu thật nếu không cô lập/dọn được).",
-    "6. Phân quyền: Admin đầy đủ, Staff chỉ xem thời khóa biểu (kiểm tra URL trực tiếp), User thường bị chặn (kiểm tra URL trực tiếp).",
+    "5. Cấu hình giờ ca: validation giờ không hợp lệ/chồng nhau/qua ngày; kiểm tra khả năng lưu và dọn an toàn.",
+    "6. Phân quyền: Admin đầy đủ, Staff chỉ xem thời khóa biểu (URL trực tiếp), User thường bị chặn (URL trực tiếp).",
     "Ngoài phạm vi: email HUMAN_REVIEW theo ca, nhận việc, bàn giao tin tồn và kiểm duyệt AI."
   ],
   "accounts": [
@@ -29,213 +29,343 @@
     {
       "id": "TC01",
       "title": "Quản lý nhân viên (/admin/staff) - Hiển thị danh sách nhân viên và số ca theo tuần",
-      "steps": [],
+      "steps": [
+        "Mở context cô lập admin1, truy cập http://localhost:8080/admin/staff (chuyển hướng tới /admin/login).",
+        "Đăng nhập bằng tài khoản admin.",
+        "Click menu 'Nhân viên & phân ca' (/admin/staff) và mở lại trực tiếp URL http://localhost:8080/admin/staff (tái hiện 2/2)."
+      ],
       "expected": "Trang /admin/staff hiển thị danh sách nhân viên kèm số ca theo tuần được chọn.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Trang trả về HTTP 500 Whitelabel Error Page với thông báo JDBC: Table 'realestate_db.staff_schedule_config' doesn't exist.",
+      "status": "FAIL",
+      "evidence": [
+        "assets/bug_admin_staff_500.png"
+      ]
     },
     {
       "id": "TC02",
       "title": "Quản lý nhân viên (/admin/staff) - Tìm kiếm theo tên, tài khoản hoặc Gmail",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff tải thành công."
+      ],
       "expected": "Tìm kiếm theo tên, username hoặc Gmail lọc đúng danh sách nhân viên.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff trả về HTTP 500 (thiếu bảng realestate_db.staff_schedule_config).",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_500.png"
+      ]
     },
     {
       "id": "TC03",
       "title": "Quản lý nhân viên (/admin/staff) - Lọc trạng thái bật/tắt nhận kiểm duyệt",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff tải thành công."
+      ],
       "expected": "Bộ lọc trạng thái bật/tắt nhận kiểm duyệt lọc chính xác nhân viên tương ứng.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff trả về HTTP 500 (thiếu bảng realestate_db.staff_schedule_config).",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_500.png"
+      ]
     },
     {
       "id": "TC04",
       "title": "Quản lý nhân viên (/admin/staff) - Click nhân viên mở chi tiết (/admin/staff/{id})",
-      "steps": [],
-      "expected": "Click nhân viên chuyển sang trang chi tiết /admin/staff/{id} hiển thị thông tin nhân viên và phân công.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "steps": [
+        "Truy cập trực tiếp http://localhost:8080/admin/staff/8 bằng tài khoản admin."
+      ],
+      "expected": "Mở trang chi tiết /admin/staff/{id} hiển thị thông tin nhân viên và phân công.",
+      "actual": "Trang /admin/staff/8 trả về HTTP 500 Whitelabel Error Page (Table 'realestate_db.staff_schedule_config' doesn't exist).",
+      "status": "FAIL",
+      "evidence": [
+        "assets/bug_admin_staff_detail_500.png"
+      ]
     },
     {
       "id": "TC05",
       "title": "Quản lý nhân viên (/admin/staff/{id}) - Lưu Gmail nhận việc và bật/tắt tham gia kiểm duyệt (trên fixture)",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff và /admin/staff/{id} hoạt động."
+      ],
       "expected": "Cập nhật Gmail hợp lệ và bật/tắt tham gia kiểm duyệt trên fixture lưu thành công và giữ nguyên sau reload.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff và /admin/staff/{id} trả về HTTP 500 (thiếu bảng realestate_db.staff_schedule_config).",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_detail_500.png"
+      ]
     },
     {
       "id": "TC06",
       "title": "Quản lý nhân viên (/admin/staff/{id}) - Từ chối Gmail sai định dạng hoặc trùng nhân viên khác",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff/{id} hoạt động."
+      ],
       "expected": "Gmail sai định dạng hoặc trùng với nhân viên khác bị từ chối với thông báo lỗi rõ ràng.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff/{id} trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_detail_500.png"
+      ]
     },
     {
       "id": "TC07",
       "title": "Quản lý nhân viên (/admin/staff/{id}) - Tài khoản bị khóa không được bật nhận kiểm duyệt",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff/{id} hoạt động."
+      ],
       "expected": "Tài khoản Staff bị khóa không thể bật trạng thái nhận kiểm duyệt.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff/{id} trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_detail_500.png"
+      ]
     },
     {
       "id": "TC08",
       "title": "Phân công (/admin/staff/{id}) - Chọn khoảng ngày, các thứ, 1 hoặc 2 ca; xem trước, quay lại hoặc xác nhận lưu",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff/{id} hoạt động."
+      ],
       "expected": "Hiển thị xem trước đúng danh sách ca, cho phép quay lại sửa hoặc xác nhận lưu thành công.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff/{id} trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_detail_500.png"
+      ]
     },
     {
       "id": "TC09",
       "title": "Phân công (/admin/staff/{id}) - Thêm lại phân công đã có không tạo trùng",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff/{id} hoạt động."
+      ],
       "expected": "Phân công lại ca đã tồn tại cho cùng nhân viên không tạo bản ghi trùng lặp.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff/{id} trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_detail_500.png"
+      ]
     },
     {
       "id": "TC10",
       "title": "Phân công (/admin/staff/{id}) - Gỡ các ca đã chọn, không ảnh hưởng nhân viên khác",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff/{id} hoạt động."
+      ],
       "expected": "Gỡ ca đã chọn xóa đúng ca của nhân viên fixture, giữ nguyên ca của nhân viên khác.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff/{id} trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_detail_500.png"
+      ]
     },
     {
       "id": "TC11",
       "title": "Phân công (/admin/staff/{id}) - Từ chối khoảng ngày sai, thiếu thứ/ca, ngày quá khứ hoặc ca đã bắt đầu",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff/{id} hoạt động."
+      ],
       "expected": "Hệ thống từ chối các đầu vào phân công không hợp lệ với thông báo lỗi phù hợp.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff/{id} trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_detail_500.png"
+      ]
     },
     {
       "id": "TC12",
       "title": "Phân công (/admin/staff/{id}) - Hai phiên Admin cùng sửa (2 context tách biệt): không âm thầm ghi đè",
-      "steps": [],
-      "expected": "Phiên Admin với dữ liệu cũ bị chặn xung đột (optimistic locking/version), không âm thầm ghi đè thay đổi mới.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "steps": [
+        "Phụ thuộc trang /admin/staff/{id} hoạt động."
+      ],
+      "expected": "Phiên Admin với dữ liệu cũ bị chặn xung đột, không âm thầm ghi đè thay đổi mới.",
+      "actual": "Bị chặn vì /admin/staff/{id} trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_detail_500.png"
+      ]
     },
     {
       "id": "TC13",
       "title": "Thời khóa biểu (/admin/staff-schedule) - Hiển thị 7 ngày, 2 ca, giờ, tên nhân viên; chuyển tuần trước/sau/hiện tại và chọn ngày",
-      "steps": [],
+      "steps": [
+        "Trong phiên Admin (admin1), truy cập http://localhost:8080/admin/staff-schedule."
+      ],
       "expected": "Hiển thị đủ 7 ngày, 2 ca, giờ và tên nhân viên; chuyển tuần bằng nút và chọn ngày hoạt động chính xác.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Trang /admin/staff-schedule trả về HTTP 500 Whitelabel Error Page với thông báo JDBC: Table 'realestate_db.staff_schedule_config' doesn't exist.",
+      "status": "FAIL",
+      "evidence": [
+        "assets/bug_admin_staff_schedule_500.png"
+      ]
     },
     {
       "id": "TC14",
       "title": "Thời khóa biểu (/admin/staff-schedule) - Đánh dấu hôm nay, ca hiện tại, ô chưa phân công; Admin click tên mở chi tiết",
-      "steps": [],
-      "expected": "Hôm nay và ca hiện tại được đánh dấu rõ; ô trống hiển thị trạng thái chưa phân công; Admin click tên nhân viên mở /admin/staff/{id}.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "steps": [
+        "Phụ thuộc trang /admin/staff-schedule hoạt động."
+      ],
+      "expected": "Hôm nay và ca hiện tại được đánh dấu rõ; ô trống hiển thị chưa phân công; Admin click tên mở /admin/staff/{id}.",
+      "actual": "Bị chặn vì /admin/staff-schedule trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_schedule_500.png"
+      ]
     },
     {
       "id": "TC15",
       "title": "Thời khóa biểu (/admin/staff-schedule) - Nhân viên tắt nhận việc hoặc bị khóa được đánh dấu không nhận tin",
-      "steps": [],
-      "expected": "Nhân viên tắt nhận việc hoặc tài khoản bị khóa hiển thị nhãn/đánh dấu không nhận tin trên thời khóa biểu.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "steps": [
+        "Phụ thuộc trang /admin/staff-schedule hoạt động."
+      ],
+      "expected": "Nhân viên tắt nhận việc hoặc tài khoản bị khóa hiển thị đánh dấu không nhận tin trên thời khóa biểu.",
+      "actual": "Bị chặn vì /admin/staff-schedule trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_schedule_500.png"
+      ]
     },
     {
       "id": "TC16",
       "title": "Kế thừa và thao tác tuần - Tuần tương lai chưa có lịch hiển thị lịch kế thừa dự kiến",
-      "steps": [],
-      "expected": "Tuần tương lai chưa được lưu hiển thị lịch kế thừa dự kiến từ tuần gần nhất trước đó.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "steps": [
+        "Phụ thuộc trang /admin/staff-schedule hoạt động."
+      ],
+      "expected": "Tuần tương lai chưa lưu hiển thị lịch kế thừa dự kiến từ tuần gần nhất trước đó.",
+      "actual": "Bị chặn vì /admin/staff-schedule trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_schedule_500.png"
+      ]
     },
     {
       "id": "TC17",
       "title": "Kế thừa và thao tác tuần - Sao chép tuần trước, để trống tuần, tuần tiếp theo kế thừa tuần trống",
-      "steps": [],
-      "expected": "Sao chép tuần trước lưu đúng; để trống tuần tải lại vẫn trống; tuần tiếp theo kế thừa trạng thái trống (chỉ chạy nếu cô lập an toàn và dọn được).",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "steps": [
+        "Phụ thuộc trang /admin/staff-schedule hoạt động."
+      ],
+      "expected": "Sao chép tuần trước lưu đúng; để trống tuần tải lại vẫn trống; tuần tiếp theo kế thừa trạng thái trống.",
+      "actual": "Bị chặn vì /admin/staff-schedule trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_schedule_500.png"
+      ]
     },
     {
       "id": "TC18",
       "title": "Kế thừa và thao tác tuần - Không cho thay thế toàn bộ tuần đã bắt đầu",
-      "steps": [],
-      "expected": "Không cho phép sao chép/thay thế hoặc để trống toàn bộ tuần đã bắt đầu (tuần hiện tại/quá khứ).",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "steps": [
+        "Phụ thuộc trang /admin/staff-schedule hoạt động."
+      ],
+      "expected": "Không cho phép sao chép/thay thế hoặc để trống toàn bộ tuần đã bắt đầu.",
+      "actual": "Bị chặn vì /admin/staff-schedule trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_schedule_500.png"
+      ]
     },
     {
       "id": "TC19",
       "title": "Cấu hình giờ ca - Từ chối giờ bắt đầu/kết thúc không hợp lệ, qua ngày hoặc hai ca chồng nhau",
-      "steps": [],
+      "steps": [
+        "Phụ thuộc trang /admin/staff-schedule hoạt động."
+      ],
       "expected": "Hệ thống từ chối giờ ca không hợp lệ, qua ngày hoặc hai ca chồng nhau.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Bị chặn vì /admin/staff-schedule trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_schedule_500.png"
+      ]
     },
     {
       "id": "TC20",
       "title": "Cấu hình giờ ca - Lưu hai ca hợp lệ; áp dụng cho tuần mới, tuần đã lưu giữ nguyên giờ",
-      "steps": [],
-      "expected": "Lưu hai ca hợp lệ áp dụng cho tuần mới và giữ nguyên giờ tuần đã lưu (chỉ chạy mutation nếu có thể cô lập và dọn sạch qua UI).",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "steps": [
+        "Phụ thuộc trang /admin/staff-schedule hoạt động."
+      ],
+      "expected": "Lưu hai ca hợp lệ áp dụng cho tuần mới và giữ nguyên giờ tuần đã lưu.",
+      "actual": "Bị chặn vì /admin/staff-schedule trả về HTTP 500.",
+      "status": "BLOCKED",
+      "evidence": [
+        "assets/bug_admin_staff_schedule_500.png"
+      ]
     },
     {
       "id": "TC21",
       "title": "Phân quyền - Admin truy cập và quản lý đầy đủ",
-      "steps": [],
-      "expected": "Admin truy cập được /admin/staff, /admin/staff/{id}, /admin/staff-schedule và các chức năng quản lý.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "steps": [
+        "Đăng nhập tài khoản admin tại http://localhost:8080/admin/login.",
+        "Kiểm tra trang chủ /admin/ và /admin/users-list: tải bình thường, thấy menu 'Nhân viên & phân ca' và 'Thời khóa biểu trực'.",
+        "Truy cập /admin/staff, /admin/staff/8, /admin/staff-schedule."
+      ],
+      "expected": "Admin truy cập được /admin/staff, /admin/staff/{id}, /admin/staff-schedule và sử dụng đầy đủ chức năng.",
+      "actual": "Admin vượt qua lớp phân quyền (không bị 403) và vào được controller/service, nhưng cả 3 URL đều trả về HTTP 500 do thiếu bảng realestate_db.staff_schedule_config.",
+      "status": "FAIL",
+      "evidence": [
+        "assets/bug_admin_staff_500.png",
+        "assets/bug_admin_staff_detail_500.png",
+        "assets/bug_admin_staff_schedule_500.png"
+      ]
     },
     {
       "id": "TC22",
       "title": "Phân quyền - Staff chỉ xem thời khóa biểu; bị chặn khi truy cập URL quản lý nhân viên hoặc sửa lịch",
-      "steps": [],
+      "steps": [
+        "Chưa tạo tài khoản Staff fixture vì toàn bộ trang /admin/staff-schedule đang lỗi HTTP 500 (thiếu bảng DB), tránh tạo mutation user không cần thiết khi môi trường DB chưa sẵn sàng."
+      ],
       "expected": "Staff xem được /admin/staff-schedule nhưng không có quyền sửa và bị chặn khi truy cập trực tiếp /admin/staff, /admin/staff/{id}.",
-      "actual": "",
-      "status": "NOT_RUN",
+      "actual": "Bị chặn (BLOCKED) vì không có tài khoản Staff sẵn trong accounts.json và môi trường DB đang thiếu bảng staff_schedule_config khiến /admin/staff-schedule trả về 500.",
+      "status": "BLOCKED",
       "evidence": []
     },
     {
       "id": "TC23",
       "title": "Phân quyền - User thường không truy cập các trang nội bộ Admin/Staff (URL trực tiếp)",
-      "steps": [],
+      "steps": [
+        "Mở context cô lập seller, truy cập http://localhost:8080/admin/login và đăng nhập bằng tài khoản user thường (hoangnam).",
+        "Sau đăng nhập bị chặn 403 tại /admin/ ('Truy Cập Bị Từ Chối | Hệ Thống BĐS').",
+        "Truy cập trực tiếp http://localhost:8080/admin/staff -> HTTP 403 'Truy Cập Bị Từ Chối | Hệ Thống BĐS'.",
+        "Truy cập trực tiếp http://localhost:8080/admin/staff/8 -> HTTP 403 'Truy Cập Bị Từ Chối | Hệ Thống BĐS'.",
+        "Truy cập trực tiếp http://localhost:8080/admin/staff-schedule -> HTTP 403 'Truy Cập Bị Từ Chối | Hệ Thống BĐS'."
+      ],
       "expected": "User thường bị từ chối/chuyển hướng khi truy cập trực tiếp /admin/staff, /admin/staff/{id}, /admin/staff-schedule.",
-      "actual": "",
-      "status": "NOT_RUN",
-      "evidence": []
+      "actual": "Cả 3 URL đều trả về HTTP 403 với trang 'Truy Cập Bị Từ Chối | Hệ Thống BĐS' trước khi chạm vào service/DB.",
+      "status": "PASS",
+      "evidence": [
+        "assets/tc23_user_admin_staff_403.png"
+      ]
     }
   ],
-  "bugs": [],
+  "bugs": [
+    {
+      "id": "BUG-01",
+      "title": "HTTP 500 trên toàn bộ các trang /admin/staff, /admin/staff/{id}, /admin/staff-schedule do thiếu bảng realestate_db.staff_schedule_config",
+      "severity": "Blocker (Environment / Database Schema)",
+      "url": "http://localhost:8080/admin/staff, http://localhost:8080/admin/staff/8, http://localhost:8080/admin/staff-schedule",
+      "preconditions": "Backend đang chạy tại http://localhost:8080; đã đăng nhập bằng tài khoản ADMIN (admin).",
+      "reproduction": [
+        "Đăng nhập vào http://localhost:8080/admin/login bằng tài khoản admin.",
+        "Truy cập menu 'Nhân viên & phân ca' (/admin/staff), hoặc truy cập trực tiếp /admin/staff/8 hoặc /admin/staff-schedule."
+      ],
+      "expected": "Trang hiển thị giao diện Quản lý nhân viên, Chi tiết nhân viên/phân công hoặc Thời khóa biểu trực bình thường.",
+      "actual": "Trả về HTTP 500 Whitelabel Error Page: org.springframework.dao.InvalidDataAccessResourceUsageException: JDBC exception executing SQL [Table 'realestate_db.staff_schedule_config' doesn't exist] tại StaffScheduleServiceImpl.lock() -> StaffScheduleRepository.lockConfig().",
+      "attempts": 4,
+      "reproduced": 4,
+      "evidence": [
+        "assets/bug_admin_staff_500.png",
+        "assets/bug_admin_staff_detail_500.png",
+        "assets/bug_admin_staff_schedule_500.png"
+      ],
+      "impact": "Chặn hoàn toàn việc sử dụng và kiểm thử tất cả 5 hạng mục chức năng (Quản lý nhân viên, Phân công, Thời khóa biểu, Kế thừa & thao tác tuần, Cấu hình giờ ca) cũng như luồng Admin/Staff của hạng mục 6. Giả thuyết chưa xác minh (không can thiệp DB/source): migration 007 chưa được áp dụng vào schema 'realestate_db' mà backend tại localhost:8080 đang kết nối, hoặc backend đang trỏ tới một database/container khác chưa có bảng staff_schedule_config."
+    }
+  ],
   "test_data": [],
-  "limitations": [],
-  "notes": []
+  "limitations": [
+    "Môi trường DB kết nối bởi http://localhost:8080 đang thiếu bảng realestate_db.staff_schedule_config (HTTP 500 trên cả 3 route /admin/staff, /admin/staff/{id}, /admin/staff-schedule), nên không thể thực thi các ca chức năng TC02-TC03, TC05-TC12, TC14-TC20 và TC22.",
+    "Trong .agents/private/web-ui-test/accounts.json chưa có sẵn tài khoản role STAFF; không tạo Staff fixture vì trang đích /admin/staff-schedule đang lỗi 500."
+  ],
+  "notes": [
+    "Không có dữ liệu thật hoặc fixture nào bị tạo/sửa/xóa trong lượt retest này (0 mutation).",
+    "Các trang Admin khác không thuộc tính năng này (như /admin/, /admin/users-list) vẫn hoạt động bình thường với tài khoản admin.",
+    "Phân quyền chặn User thường (hoangnam) ở tầng Spring Security hoạt động đúng (HTTP 403) trên cả 3 URL trực tiếp."
+  ],
+  "finished_at": "2026-12-16T14:30:54.473736+07:00"
 }
