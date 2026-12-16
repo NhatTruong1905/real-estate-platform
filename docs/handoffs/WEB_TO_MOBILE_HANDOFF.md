@@ -7,6 +7,7 @@
 
 | Nghiệp vụ | Trạng thái Mobile | Tóm tắt & Tài liệu chi tiết |
 | --- | --- | --- |
+| Quản lý nhân viên và lịch trực | `➖ Chỉ Web / Admin` | Admin SSR quản lý Gmail nhận việc, phân hai ca, kế thừa lịch tuần và thời khóa biểu; chưa nối HUMAN_REVIEW. Xem [Quản lý nhân viên và lịch trực](#quản-lý-nhân-viên-và-lịch-trực). |
 | Lịch hẹn xem bất động sản | `⏳ Chờ Mobile` | Seller đề xuất trong chat, khách chấp nhận/từ chối hoặc tự đặt từ chi tiết tin; seller theo dõi và hoàn tất hỗ trợ. Xem [Lịch hẹn xem bất động sản](#lịch-hẹn-xem-bất-động-sản). |
 | Chỉnh sửa hồ sơ người dùng | `⏳ Chờ Mobile` | Web cho sửa họ tên/email/điện thoại bằng endpoint hồ sơ hiện có, xác nhận lại sau lưu và giữ luồng đổi ảnh riêng. Xem [Chỉnh sửa hồ sơ người dùng](#chỉnh-sửa-hồ-sơ-người-dùng). |
 | Đăng nhập Google & Facebook qua Clerk (Token Exchange) | `⏳ Chờ Mobile` | Backend đã tạm vô hiệu hóa `/api/auth/google` & `/api/auth/facebook` tự build và mở `POST /api/auth/clerk` đổi Clerk JWT sang JWT tự build của hệ thống; Web đã tích hợp `@clerk/react` trên `/login`, `/register`, `/sso-callback`. Xem mục [Đăng nhập Google & Facebook qua Clerk](#đăng-nhập-google--facebook-qua-clerk). |
@@ -260,6 +261,15 @@ Cập nhật 25/11/2026. Nút **Lưu bài đăng** trong trang quản trị đư
 Tệp đối chiếu web và backend gồm [màn hình sửa tin](../../real_estate_frontend-web/src/screens/seller/PostPropertyScreen.tsx), [seller API](../../real_estate_frontend-web/src/services/api/seller/sellerApi.ts) và [APIPropertyController](../../real-estate-backend/src/main/java/com/ndnt/controllers/api/APIPropertyController.java).
 
 Kiểm tra đã đạt gồm build/lint web, luồng lưu và gửi lại trên Edge với API giả lập, cùng kiểm thử backend cho quyền chủ tin, gửi lại trùng, phiên xét duyệt cũ và email từ chối vòng thứ hai. Kiểm thử xác nhận email được ghi vào outbox. Chưa gửi email thật cho admin trong lần kiểm tra này.
+
+## Quản lý nhân viên và lịch trực
+
+- **Ngày & Phạm vi**: 16/12/2026 — `➖ Chỉ Web / Admin`; chức năng Admin Thymeleaf trong Backend, không sửa frontend React.
+- **Hành vi & Quy tắc**: Admin quản lý Gmail nhận việc và bật/tắt kiểm duyệt trên tài khoản staff hiện có; phân công theo khoảng ngày/thứ, một hoặc cả hai ca, xem trước rồi xác nhận. Thời khóa biểu 7 ngày; lịch tuần mới kế thừa tuần trước, tuần trống chủ động không khôi phục. Không chỉnh ca đã bắt đầu; sao chép/để trống toàn tuần chỉ trước khi tuần bắt đầu. Đổi giờ mặc định không sửa snapshot đã lưu. Staff chỉ xem thời khóa biểu. Xung đột revision trả trang lỗi 409; thiếu đối tượng 404; validation 422; trái quyền 403; chưa đăng nhập theo form login hiện có; POST có CSRF.
+- **Hợp đồng / Dữ liệu**: SSR `GET /admin/staff`, `/admin/staff/{id}`, `/admin/staff-schedule?week=YYYY-MM-DD`; POST profile, assignments/preview, assignments, staff-schedule/copy và staff-schedule/configure. Không thêm REST/SSE cho client. `StaffScheduleService.onDuty(Instant)` là cổng nội bộ xác định người trực/fallback; chưa nối trạng thái/claim/mail HUMAN_REVIEW.
+- **Tệp đối chiếu**: [Controller](../../real-estate-backend/src/main/java/com/ndnt/controllers/admin/StaffScheduleController.java), [Service](../../real-estate-backend/src/main/java/com/ndnt/services/impl/staff/StaffScheduleServiceImpl.java), [Templates](../../real-estate-backend/src/main/resources/templates/staff/schedule.html), [Đặc tả và migration](../backend/STAFF_SCHEDULING_AND_MODERATION_ROUTING.md).
+- **Flutter**: Không cần áp dụng; không có tệp `lib/` bị thay đổi và không thay đổi API mobile. Khi moderation tác động trạng thái tin công khai được triển khai, phải ghi mục bàn giao riêng cho nghiệp vụ đó.
+- **Kiểm chứng**: Compile Backend đạt; 8 kiểm tra tích hợp lịch trực và 26 kiểm tra duyệt tin hiện có đều đạt (34/34), gồm kế thừa/backfill, tuần rỗng, hai ca, ranh giới giờ, nhân viên tắt, xung đột lưu đồng thời, sao chép lại tuần đã lưu, render Thymeleaf và quyền/CSRF. Chưa chạy QA browser, email thật hoặc migration trên MySQL/PostgreSQL thật. Không có thay đổi Web nên không chạy build/lint React.
 
 ## Quy chuẩn ghi nhận cho mỗi mục mới
 

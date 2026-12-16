@@ -41,6 +41,7 @@ public class SpringSecurityConfig {
                         .requestMatchers(matcher.matcher("/admin/login")).permitAll()
                         .requestMatchers(matcher.matcher("/admin/logout")).permitAll()
                         .requestMatchers(matcher.matcher("/admin/error")).permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/admin/staff-schedule").hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers(new OrRequestMatcher(
                                 matcher.matcher("/admin/"),
                                 matcher.matcher("/admin/properties-list"),

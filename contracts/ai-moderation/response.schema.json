@@ -1,0 +1,242 @@
+{
+  "$defs": {
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "enum": [
+            "listing",
+            "rule",
+            "title_lookup"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "field": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Field",
+          "type": "string"
+        },
+        "quote": {
+          "anyOf": [
+            {
+              "maxLength": 20000,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quote"
+        },
+        "related_listing_id": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Related Listing Id"
+        }
+      },
+      "required": [
+        "source",
+        "field"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "ModerationIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "enum": [
+            "MISSING_REQUIRED_FIELD",
+            "INVALID_PRICE",
+            "INVALID_AREA",
+            "TITLE_LENGTH_INVALID",
+            "DESCRIPTION_LENGTH_INVALID",
+            "INSUFFICIENT_IMAGES",
+            "INVALID_ATTRIBUTE",
+            "DUPLICATE_TITLE_SUSPECTED",
+            "AREA_CONFLICT",
+            "PRICE_CONFLICT",
+            "ADDRESS_CONFLICT",
+            "OUT_OF_SCOPE",
+            "SPAM_SUSPECTED",
+            "POLICY_VIOLATION_SUSPECTED",
+            "CLAIM_REQUIRES_VERIFICATION",
+            "PROMPT_INJECTION_SUSPECTED"
+          ],
+          "title": "Code",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "message": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "suggested_action": {
+          "enum": [
+            "request_changes",
+            "human_review"
+          ],
+          "title": "Suggested Action",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message",
+        "evidence",
+        "suggested_action"
+      ],
+      "title": "ModerationIssue",
+      "type": "object"
+    },
+    "TitleLookupResult": {
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "exclusiveMinimum": 0,
+          "title": "Listing Id",
+          "type": "integer"
+        },
+        "listing_version": {
+          "exclusiveMinimum": 0,
+          "title": "Listing Version",
+          "type": "integer"
+        },
+        "matches": {
+          "items": {
+            "$ref": "#/$defs/TitleMatch"
+          },
+          "maxItems": 20,
+          "title": "Matches",
+          "type": "array"
+        }
+      },
+      "required": [
+        "listing_id",
+        "listing_version",
+        "matches"
+      ],
+      "title": "TitleLookupResult",
+      "type": "object"
+    },
+    "TitleMatch": {
+      "additionalProperties": false,
+      "properties": {
+        "listing_id": {
+          "exclusiveMinimum": 0,
+          "title": "Listing Id",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 2000,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "listing_id",
+        "title"
+      ],
+      "title": "TitleMatch",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/ModerationIssue"
+      },
+      "maxItems": 100,
+      "title": "Issues",
+      "type": "array"
+    },
+    "requires_human_review": {
+      "title": "Requires Human Review",
+      "type": "boolean"
+    },
+    "review_reason": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Review Reason"
+    },
+    "task_id": {
+      "title": "Task Id",
+      "type": "string"
+    },
+    "listing_id": {
+      "title": "Listing Id",
+      "type": "integer"
+    },
+    "listing_version": {
+      "title": "Listing Version",
+      "type": "integer"
+    },
+    "policy_version": {
+      "default": "moderation-v1",
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "prompt_version": {
+      "default": "moderation-prompt-v1-draft",
+      "title": "Prompt Version",
+      "type": "string"
+    },
+    "model": {
+      "title": "Model",
+      "type": "string"
+    },
+    "title_lookup": {
+      "$ref": "#/$defs/TitleLookupResult"
+    }
+  },
+  "required": [
+    "requires_human_review",
+    "task_id",
+    "listing_id",
+    "listing_version",
+    "model",
+    "title_lookup"
+  ],
+  "title": "ModerationResponse",
+  "type": "object"
+}

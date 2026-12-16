@@ -4,12 +4,18 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from src.api.routes import router as api_router
 from src.pipeline import rag_service
+from src.moderation.bootstrap import close_moderation, initialize_moderation
+from src.moderation.router import router as moderation_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     rag_service.initialize()
     try:
-        yield
+        await initialize_moderation(app)
+        try:
+            yield
+        finally:
+            await close_moderation(app)
     finally:
         rag_service.close()
 
@@ -31,6 +37,7 @@ app.add_middleware(
 )
 
 app.include_router(api_router)
+app.include_router(moderation_router)
 
 
 @app.get("/healthz")

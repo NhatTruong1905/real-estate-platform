@@ -11,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaSpecificationExecutor<UserEntity> {
+    List<UserEntity> findAllByRole_CodeOrderByFullnameAsc(String roleCode);
     UserEntity getUserByUsername(String username);
 
     Page<UserEntity> findAllByStatus(Integer status, Pageable pageable);

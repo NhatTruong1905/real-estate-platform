@@ -1,0 +1,2 @@
+<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{layout/base :: head}"></head>
+<body th:replace="~{layout/base :: main('staff', ~{::#staff-content})}"><div id="staff-content"><h3>Chưa thể cập nhật lịch</h3><div role="alert" class="alert alert-warning" th:text="${errorMessage}"></div><a th:href="@{/admin/staff}" class="btn btn-outline-primary">Về danh sách nhân viên</a> <a th:href="@{/admin/staff-schedule}" class="btn btn-primary">Tải lại thời khóa biểu</a></div></body></html>
