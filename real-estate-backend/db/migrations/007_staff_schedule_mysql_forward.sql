@@ -1,4 +1,3 @@
--- Apply once before deployment; MySQL DDL commits implicitly. Back up first.
 CREATE TABLE staff_schedule_config (
     id INT PRIMARY KEY CHECK (id=1), version BIGINT NOT NULL DEFAULT 0,
     revision BIGINT NOT NULL DEFAULT 0,

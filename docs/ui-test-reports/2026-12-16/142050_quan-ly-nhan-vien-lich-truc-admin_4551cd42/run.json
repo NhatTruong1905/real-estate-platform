@@ -1,0 +1,306 @@
+{
+  "run_id": "142050_quan-ly-nhan-vien-lich-truc-admin_4551cd42",
+  "feature": "quan-ly-nhan-vien-lich-truc-admin",
+  "base_url": "http://localhost:8080",
+  "started_at": "2026-12-16T14:20:50.521860+07:00",
+  "status": "BLOCKED",
+  "scope": [
+    "1. Quản lý nhân viên — /admin/staff",
+    "2. Phân công — /admin/staff/{id}",
+    "3. Thời khóa biểu — /admin/staff-schedule",
+    "4. Kế thừa và thao tác tuần",
+    "5. Cấu hình giờ ca",
+    "6. Phân quyền (Admin, Staff, User thường qua URL trực tiếp)"
+  ],
+  "accounts": [
+    {
+      "alias": "customer",
+      "username": "admin",
+      "role_note": "Tài khoản Admin có trong .agents/private/web-ui-test/accounts.json (chưa đăng nhập được do server 8080 từ chối kết nối)"
+    },
+    {
+      "alias": "seller",
+      "username": "hoangnam",
+      "role_note": "Tài khoản thứ hai có trong .agents/private/web-ui-test/accounts.json (chưa xác minh được vai trò thực tế do server 8080 từ chối kết nối)"
+    }
+  ],
+  "cases": [
+    {
+      "id": "TC-01",
+      "title": "1.1 Danh sách nhân viên & số ca theo tuần (/admin/staff)",
+      "steps": [
+        "Mở phiên Playwright MCP cô lập (isolatedContext: admin_1) tới http://localhost:8080/admin/staff",
+        "Thử điều hướng lại tới http://localhost:8080/ và http://127.0.0.1:8080/"
+      ],
+      "expected": "Hiển thị trang đăng nhập hoặc danh sách nhân viên và số ca theo tuần được chọn.",
+      "actual": "Trình duyệt trả lỗi kết nối mạng: net::ERR_CONNECTION_REFUSED tại http://localhost:8080/admin/staff, http://localhost:8080/ và http://127.0.0.1:8080/. Không thể truy cập ứng dụng.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-02",
+      "title": "1.2 Tìm kiếm nhân viên theo tên, tài khoản hoặc Gmail",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Tìm kiếm lọc đúng nhân viên theo tên, username hoặc Gmail; tìm không khớp hiển thị trạng thái rỗng.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-03",
+      "title": "1.3 Lọc trạng thái bật/tắt nhận kiểm duyệt",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Lọc đúng nhân viên đang bật hoặc tắt nhận kiểm duyệt.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-04",
+      "title": "1.4 Click nhân viên mở chi tiết (/admin/staff/{id})",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Click vào nhân viên chuyển đến trang chi tiết /admin/staff/{id} hiển thị đúng thông tin.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-05",
+      "title": "1.5 Lưu Gmail nhận việc và bật/tắt tham gia kiểm duyệt",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Chỉ thực hiện mutation trên fixture do run tạo; nếu không có đường tạo/xóa nhân viên fixture qua UI thì đánh dấu BLOCKED.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-06",
+      "title": "1.6 Validation Gmail sai định dạng hoặc trùng nhân viên khác bị từ chối",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Nhập Gmail sai định dạng hoặc trùng Gmail nhân viên khác bị từ chối bằng thông báo lỗi rõ ràng, không lưu thay đổi.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-07",
+      "title": "1.7 Tài khoản bị khóa không được bật nhận kiểm duyệt",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Nhân viên bị khóa không cho phép bật nhận kiểm duyệt (bị vô hiệu hóa hoặc từ chối khi lưu).",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-08",
+      "title": "2.1 Phân công theo khoảng ngày, thứ, ca & xem trước/quay lại/lưu (/admin/staff/{id})",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Chọn khoảng ngày tương lai xa (tuần chưa có lịch thật), chọn thứ và 1 hoặc 2 ca, xem trước đúng, quay lại được và xác nhận lưu thành công; sau đó dọn sạch.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-09",
+      "title": "2.2 Thêm lại phân công đã có không tạo trùng",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Phân công lại ca/ngày đã có trên tuần fixture không tạo bản ghi trùng lặp.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-10",
+      "title": "2.3 Gỡ các ca đã chọn, không ảnh hưởng nhân viên khác",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Gỡ ca đã chọn trên tuần fixture chỉ xóa ca của nhân viên được chọn, không ảnh hưởng nhân viên khác.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-11",
+      "title": "2.4 Từ chối khoảng ngày sai, thiếu thứ/ca, ngày quá khứ hoặc ca đã bắt đầu",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Hiển thị lỗi validation và không lưu khi khoảng ngày ngược, thiếu thứ/ca, ngày quá khứ hoặc ca đã bắt đầu.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-12",
+      "title": "2.5 Hai phiên Admin cùng sửa (Optimistic locking / Conflict)",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Mở 2 browser context Admin tách biệt cùng xem 1 nhân viên/tuần fixture; phiên 1 lưu trước, phiên 2 lưu dữ liệu cũ bị từ chối/cảnh báo xung đột, không âm thầm ghi đè.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-13",
+      "title": "3.1 Thời khóa biểu hiển thị 7 ngày, 2 ca, giờ và tên nhân viên (/admin/staff-schedule)",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Hiển thị đủ 7 ngày (T2-CN), 2 ca với khung giờ và tên nhân viên được phân công.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-14",
+      "title": "3.2 Chuyển tuần trước/sau/hiện tại và chọn tuần bằng ngày",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Nút tuần trước, tuần sau, tuần hiện tại và input chọn ngày chuyển đúng tuần tương ứng.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-15",
+      "title": "3.3 Đánh dấu hôm nay, ca hiện tại và hiển thị ô chưa phân công",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Tuần hiện tại đánh dấu đúng ngày hôm nay, ca hiện tại (nếu đang trong giờ ca) và hiển thị rõ ô chưa phân công.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-16",
+      "title": "3.4 Click tên nhân viên (Admin) mở chi tiết & đánh dấu nhân viên không nhận tin",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Admin click tên nhân viên mở /admin/staff/{id}; nhân viên tắt nhận việc hoặc bị khóa được đánh dấu không nhận tin.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-17",
+      "title": "4.1 Tuần tương lai chưa có lịch hiển thị lịch kế thừa dự kiến",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Tuần tương lai chưa lưu lịch hiển thị trạng thái kế thừa dự kiến từ tuần gần nhất có lịch.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-18",
+      "title": "4.2 Sao chép tuần trước, để trống tuần, tải lại và kế thừa tuần trống",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Trên tuần tương lai xa fixture: sao chép tuần trước lưu đúng nhân viên/thứ/ca; để trống tuần và tải lại vẫn trống; tuần kế tiếp kế thừa tuần trống, không khôi phục lịch cũ.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-19",
+      "title": "4.3 Không cho thay thế toàn bộ tuần đã bắt đầu",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Tuần hiện tại hoặc quá khứ không cho phép sao chép đè/để trống toàn bộ tuần (nút bị ẩn/khóa hoặc server từ chối).",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-20",
+      "title": "5.1 Cấu hình giờ ca: validation giờ không hợp lệ, qua ngày, chồng ca",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Từ chối giờ bắt đầu >= giờ kết thúc, ca qua ngày hoặc hai ca chồng nhau; không lưu cấu hình sai.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-21",
+      "title": "5.2 Cấu hình giờ ca: lưu hai ca hợp lệ & áp dụng tuần mới, giữ nguyên tuần đã lưu",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Chỉ thực hiện nếu có thể cách ly/không ảnh hưởng cấu hình thật dùng chung; nếu là cấu hình toàn cục ảnh hưởng dữ liệu thật thì đánh dấu BLOCKED theo Quy tắc 4 & 5.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-22",
+      "title": "6.1 Phân quyền Admin truy cập đầy đủ",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Admin truy cập đầy đủ /admin/staff, /admin/staff/{id}, /admin/staff-schedule và các thao tác quản lý.",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-23",
+      "title": "6.2 Phân quyền Staff chỉ xem thời khóa biểu, không truy cập quản lý nhân viên/sửa lịch",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "Staff xem được /admin/staff-schedule ở chế độ chỉ đọc; truy cập trực tiếp /admin/staff, /admin/staff/{id} bị từ chối (403/redirect).",
+      "actual": "Bị chặn bởi lỗi môi trường (server 8080 không chạy) và thiếu tài khoản vai trò Staff riêng trong .agents/private/web-ui-test/accounts.json.",
+      "status": "BLOCKED",
+      "evidence": []
+    },
+    {
+      "id": "TC-24",
+      "title": "6.3 Phân quyền User thường không truy cập các trang nội bộ",
+      "steps": [
+        "Không thể thực hiện do backend tại http://localhost:8080 từ chối kết nối (net::ERR_CONNECTION_REFUSED)."
+      ],
+      "expected": "User thường truy cập trực tiếp /admin/staff, /admin/staff/{id}, /admin/staff-schedule bị chặn (403/redirect).",
+      "actual": "Bị chặn bởi lỗi môi trường: server tại http://localhost:8080 không lắng nghe kết nối.",
+      "status": "BLOCKED",
+      "evidence": []
+    }
+  ],
+  "bugs": [],
+  "test_data": [],
+  "limitations": [
+    "Lỗi môi trường: Không thể kết nối tới http://localhost:8080/admin/staff, http://localhost:8080/ và http://127.0.0.1:8080/ (net::ERR_CONNECTION_REFUSED). Theo quy tắc QA (web-ui-testing.md), agent không tự khởi động/sửa cấu hình server.",
+    "Tệp .agents/private/web-ui-test/accounts.json hiện chỉ có 2 tài khoản (alias customer = admin, alias seller = hoangnam), chưa có tài khoản tách riêng cho vai trò Staff để kiểm thử đầy đủ hạng mục 6.2 (Phân quyền Staff).",
+    "Chưa có dữ liệu fixture nào được tạo trong run này (0 bản ghi tồn dư)."
+  ],
+  "notes": [
+    "Ngoài phạm vi: email HUMAN_REVIEW theo ca, nhận việc, bàn giao tin tồn và kiểm duyệt AI chưa được tích hợp.",
+    "Đề xuất cho người dùng trước khi chạy lại: (1) Khởi động Spring Boot Admin Backend tại http://localhost:8080 và xác nhận cổng 8080 đang lắng nghe; (2) Nếu muốn kiểm thử đủ cả 3 vai trò (Admin, Staff, User thường) ở mục 6, bổ sung tài khoản Staff test vào .agents/private/web-ui-test/accounts.json."
+  ],
+  "finished_at": "2026-12-16T14:22:06.248799+07:00"
+}

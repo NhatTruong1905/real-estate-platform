@@ -94,4 +94,3 @@ class ModerationResponse(AnalysisResult):
     prompt_version: str = PROMPT_VERSION
     model: str
     title_lookup: TitleLookupResult
-    # Deliberately no final status: Spring Boot applies the business decision.

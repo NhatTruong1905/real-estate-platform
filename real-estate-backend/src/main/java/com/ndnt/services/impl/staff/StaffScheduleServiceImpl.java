@@ -116,8 +116,6 @@ public class StaffScheduleServiceImpl implements StaffScheduleService {
         long gap = ChronoUnit.WEEKS.between(previous.getWeekStart(),start);
         if (gap > 520) throw invalid("Khoảng kế thừa quá 520 tuần. Cần Admin backfill lịch theo từng giai đoạn.");
         if (!persist) {
-            // Preview does not create rows. The immediate preceding source week
-            // may itself be virtual; weekday and shift semantics remain identical.
             return inherited(start,previous,config);
         }
         while (previous.getWeekStart().isBefore(start)) {
@@ -246,14 +244,12 @@ public class StaffScheduleServiceImpl implements StaffScheduleService {
     }
     @Override public void copy(LocalDate date,long version,boolean empty) {
         admin(); var config=lock(); var start=monday(date);
-        // Whole-week replacement is only allowed before the week begins.
         if (!start.isAfter(today())) throw invalid("Chỉ sao chép/để trống toàn tuần chưa bắt đầu. Tuần đang chạy: gỡ từng ca tương lai ở chi tiết nhân viên.");
         var existing=weeks.findByWeekStart(start).orElse(null);
         if ((existing==null ? -1 : existing.getRevision())!=version) throw conflict();
         var before=existing==null ? "unset" : snapshot(existing);
         var target=existing==null ? fresh(start,config) : existing;
         target.getAssignments().clear();
-        // Flush orphan removals before replacing rows with the same unique key.
         if (existing!=null) weeks.flush();
         target.setInheritanceNote(null);
         if (empty) { target.setSource("EMPTY"); target.setSourceWeek(null); }
@@ -278,7 +274,6 @@ public class StaffScheduleServiceImpl implements StaffScheduleService {
         config.setFirstStart(s1); config.setFirstEnd(e1); config.setSecondStart(s2); config.setSecondEnd(e2);
         config.setRevision(config.getRevision()+1);
         audit("CONFIGURE_SHIFTS","before="+before+" after="+s1+"-"+e1+"/"+s2+"-"+e2);
-        // Existing weekly snapshots retain their hours. Newly created weeks use the configured hours.
     }
     @Override public Configuration configuration() {
         var c=lock(); return new Configuration(c.getVersion(),c.getFirstStart(),c.getFirstEnd(),c.getSecondStart(),c.getSecondEnd());
