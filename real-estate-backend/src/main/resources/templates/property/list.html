@@ -17,7 +17,7 @@
             <h3 class="fw-bold mb-0 text-dark">Danh Sách Tin Đăng</h3>
         </div>
         <div>
-            <a th:href="@{/admin/properties-edit}" class="btn text-white fw-medium shadow-sm rounded-3"
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/properties-edit}" class="btn text-white fw-medium shadow-sm rounded-3"
                style="background-color: #1a2b4c;">
                 <i class="bi bi-plus-lg me-1"></i> Đăng tin mới
             </a>
@@ -286,7 +286,7 @@
         </div>
     </div>
 
-    <div class="modal fade" id="assignModal" tabindex="-1" aria-labelledby="assignModalLabel" aria-hidden="true">
+    <div sec:authorize="hasRole('ADMIN')" class="modal fade" id="assignModal" tabindex="-1" aria-labelledby="assignModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow rounded-4">
 

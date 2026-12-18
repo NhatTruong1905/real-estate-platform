@@ -15,7 +15,7 @@
             <h3 class="fw-bold mb-0 text-dark">Lịch Sử Liên Hệ (Tương Tác)</h3>
         </div>
         <div>
-            <a th:href="@{/admin/interactions-edit}" class="btn text-white fw-medium shadow-sm rounded-3"
+            <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/interactions-edit}" class="btn text-white fw-medium shadow-sm rounded-3"
                style="background-color: #1a2b4c;">
                 <i class="bi bi-plus-lg me-1"></i> Thêm tương tác mới
             </a>
