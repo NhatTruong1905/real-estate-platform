@@ -2,16 +2,18 @@
 <head th:replace="~{layout/base :: head}"></head>
 <body th:replace="~{layout/base :: main('staff', ~{::#staff-content})}">
 <div id="staff-content">
-    <a th:href="@{/admin/staff}" class="text-decoration-none">← Nhân viên</a><h3 class="mt-3" th:text="${person.name}"></h3><p class="text-muted" th:text="${person.username}"></p>
+    <a th:href="@{/admin/staff(week=${selectedWeek})}" class="text-decoration-none">← Nhân viên</a><h3 class="mt-3" th:text="${person.name}"></h3><p class="text-muted" th:text="${person.username}"></p>
     <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
     <div th:unless="${person.active}" class="alert alert-warning">Tài khoản đang bị khóa, không đủ điều kiện nhận tin kiểm duyệt.</div>
     <form th:action="@{/admin/staff/{id}/moderation-profile(id=${person.id})}" method="post" class="card card-body mb-4">
+        <input type="hidden" name="week" th:value="${selectedWeek}">
         <h5>Thông tin nhận việc</h5><input type="hidden" name="version" th:value="${person.version}">
         <label for="email" class="form-label">Gmail nhận thông báo</label><input id="email" type="email" name="email" th:value="${person.email}" class="form-control mb-3" maxlength="254" required>
         <label class="form-check mb-3"><input type="checkbox" name="enabled" value="true" th:checked="${person.enabled}" class="form-check-input"> Bật tham gia kiểm duyệt</label>
         <div><button class="btn btn-primary">Lưu thông tin</button></div>
     </form>
     <form th:action="@{/admin/staff/{id}/assignments/preview(id=${person.id})}" method="post" class="card card-body mb-4">
+        <input type="hidden" name="week" th:value="${selectedWeek}">
         <h5>Phân công theo khoảng ngày</h5><p class="text-muted">Có thể chọn cả hai ca. Ca đã bắt đầu không thể thay đổi. Bạn sẽ xem trước trước khi lưu.</p>
         <div class="row g-3 mb-3"><div class="col-md-6"><label for="from" class="form-label">Từ ngày</label><input type="date" name="from" id="from" class="form-control" th:min="${today}" th:value="${today.plusDays(1)}" required></div>
             <div class="col-md-6"><label for="to" class="form-label">Đến ngày (bao gồm)</label><input type="date" name="to" id="to" class="form-control" th:min="${today}" th:value="${today.plusDays(7)}" required></div></div>
@@ -22,6 +24,7 @@
     </form>
     <div class="card card-body"><h5>Lịch của nhân viên trong tuần <span th:text="${schedule.start}"></span></h5>
         <p class="text-muted" th:if="${schedule.preview}">Lịch dự kiến, chưa lưu.</p>
+        <p class="text-muted" th:if="${person.shifts == 0}">Nhân viên chưa được phân công ca nào trong tuần này.</p>
         <ul class="list-group list-group-flush"><th:block th:each="shift : ${schedule.shifts}"><th:block th:each="cell : ${shift.cells}"><th:block th:each="p : ${cell.people}"><li th:if="${p.id == person.id}" class="list-group-item"><span th:text="${cell.label + ' · ' + cell.date + ' · Ca ' + shift.number + ' (' + shift.start + '–' + shift.end + ')'}"></span></li></th:block></th:block></th:block></ul>
         <p class="small text-muted mt-3 mb-0" th:text="${'Tổng: ' + person.shifts + ' ca'}"></p><a th:href="@{/admin/staff-schedule(week=${schedule.start})}" class="mt-2">Xem thời khóa biểu chung</a></div>
 </div></body></html>
