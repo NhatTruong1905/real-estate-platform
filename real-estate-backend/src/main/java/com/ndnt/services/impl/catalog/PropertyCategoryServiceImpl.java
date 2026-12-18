@@ -3,7 +3,6 @@ package com.ndnt.services.impl.catalog;
 import com.ndnt.controlleradvices.exceptions.DuplicateCodeException;
 import com.ndnt.converter.PropertyCategoryConverter;
 import com.ndnt.model.dto.PropertyCategoryDTO;
-import com.ndnt.model.dto.PropertyCategoryDTO;
 import com.ndnt.model.entity.PropertyCategoryEntity;
 import com.ndnt.repositories.PropertyCategoryRepository;
 import com.ndnt.services.interfaces.catalog.PropertyCategoryService;

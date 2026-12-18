@@ -1,6 +1,5 @@
 package com.ndnt.services.interfaces.customer;
 
-import com.ndnt.model.dto.ChatMessageDTO;
 import com.ndnt.model.dto.InteractionDTO;
 import com.ndnt.model.dto.request.InteractionRequestDTO;
 import org.springframework.data.domain.Page;
@@ -24,8 +23,6 @@ public interface InteractionService {
     default List<InteractionDTO> getInteractionsOfReceiver(Integer receiverId) {
         return getInteractionsOfReiver(receiverId);
     }
-
-    void saveMessage(ChatMessageDTO chatMessageDTO);
 
     void viewingCompleted(List<InteractionDTO> interactionDTOs);
 }

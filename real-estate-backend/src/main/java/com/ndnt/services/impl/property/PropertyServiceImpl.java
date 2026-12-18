@@ -15,7 +15,6 @@ import com.ndnt.repositories.UserRepository;
 import com.ndnt.repositories.PropertyTypeRepository;
 import com.ndnt.repositories.PropertyCategoryRepository;
 import com.ndnt.model.entity.UserEntity;
-import com.ndnt.services.interfaces.property.*;
 
 import java.util.Date;
 import java.util.Objects;
@@ -25,12 +24,10 @@ import com.ndnt.repositories.WardRepository;
 import com.ndnt.services.interfaces.property.AddressParseService;
 import com.ndnt.services.interfaces.property.FavoritePropertyService;
 import com.ndnt.services.interfaces.property.PropertyService;
-import jakarta.persistence.criteria.Predicate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

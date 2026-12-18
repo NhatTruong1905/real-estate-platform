@@ -1,7 +1,6 @@
 package com.ndnt.services.impl.customer;
 
 import com.ndnt.converter.InteractionConverter;
-import com.ndnt.model.dto.ChatMessageDTO;
 import com.ndnt.model.dto.InteractionDTO;
 import com.ndnt.model.dto.request.InteractionRequestDTO;
 import com.ndnt.model.entity.InteractionEntity;
@@ -168,23 +167,6 @@ public class InteractionServiceImpl implements InteractionService {
             interactionDTOs.add(this.interactionConverter.toInteractionDTO(interactionEntity));
         }
         return interactionDTOs;
-    }
-
-    @Override
-    public void saveMessage(ChatMessageDTO chatMessageDTO) {
-        if (chatMessageDTO.getPropertyId() == null || chatMessageDTO.getSenderId() == null) {
-            return;
-        }
-
-        InteractionDTO iDTO = new InteractionDTO();
-        iDTO.setMessage(chatMessageDTO.getMessage());
-        iDTO.setPropertyId(chatMessageDTO.getPropertyId());
-        iDTO.setSenderId(chatMessageDTO.getSenderId());
-        iDTO.setReceiverId(chatMessageDTO.getReceiverId());
-        iDTO.setInteractionTypeCode("MESSAGE");
-        iDTO.setInteractionTypeId(2);
-
-        this.createOrUpdateInteraction(iDTO);
     }
 
     @Override

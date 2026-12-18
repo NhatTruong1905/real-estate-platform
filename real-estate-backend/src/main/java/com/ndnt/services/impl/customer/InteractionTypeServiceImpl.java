@@ -55,11 +55,4 @@ public class InteractionTypeServiceImpl implements InteractionTypeService {
         this.interactionTypeRepository.deleteById(id);
     }
 
-    @Override
-    public String getNameInteractionTypeByCode(String code) {
-        return this.interactionTypeRepository.findFirstByCode(code).getName();
-    }
-
-
-
 }
