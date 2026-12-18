@@ -129,12 +129,39 @@ class StaffSchedulingIntegrationTest {
         mvc.perform(get("/admin/staff").with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
         mvc.perform(get("/admin/staff/"+staffId).param("week",next.toString()).with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
         mvc.perform(get("/admin/staff-schedule").param("week",next.toString()).with(user("admin").roles("ADMIN"))).andExpect(status().isOk());
+        mvc.perform(get("/admin/staff").param("week",next.plusDays(2).toString()).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isOk()).andExpect(model().attribute("selectedWeek",next))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/staff-schedule?week="+next)));
+        mvc.perform(get("/admin/staff").param("week","invalid-date").with(user("admin").roles("ADMIN")))
+                .andExpect(status().isUnprocessableEntity());
         mvc.perform(get("/admin/staff-schedule").with(user("staff").roles("STAFF"))).andExpect(status().isOk());
         mvc.perform(get("/admin/staff").with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/staff-schedule/copy").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/error").with(csrf()).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isForbidden()).andExpect(view().name("error/error"));
         mvc.perform(post("/admin/staff-schedule/copy").with(csrf()).with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/staff/"+staffId+"/assignments/preview").with(csrf()).with(user("admin").roles("ADMIN"))
-                .param("from",next.toString()).param("to",next.toString()).param("days","1").param("shifts","1"))
-                .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Xác nhận lưu")));
+                .param("from",next.toString()).param("to",next.toString()).param("days","1").param("shifts","1")
+                .param("week",next.plusWeeks(1).toString()))
+                .andExpect(status().isOk()).andExpect(model().attribute("selectedWeek",next.plusWeeks(1)))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Xác nhận lưu")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/staff/"+staffId+"?week="+next.plusWeeks(1))));
+        var person=service.person(staffId,next);
+        mvc.perform(post("/admin/staff/"+staffId+"/moderation-profile").with(csrf()).with(user("admin").roles("ADMIN"))
+                .param("email",person.email()).param("enabled","true").param("version",Long.toString(person.version()))
+                .param("week",next.plusDays(2).toString()))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/staff/"+staffId+"?week="+next));
+        var configuration=service.configuration();
+        mvc.perform(post("/admin/staff-schedule/configure").with(csrf()).with(user("admin").roles("ADMIN"))
+                .param("firstStart","08:00").param("firstEnd","12:00").param("secondStart","13:00").param("secondEnd","17:00")
+                .param("version",Long.toString(configuration.version())).param("week",next.plusDays(2).toString()))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/staff-schedule?week="+next));
+        admin();
+        var preview=service.preview(staffId,next,next,List.of(1),List.of(1),false);
+        mvc.perform(post("/admin/staff/"+staffId+"/assignments").with(csrf()).with(user("admin").roles("ADMIN"))
+                .param("from",next.toString()).param("to",next.toString()).param("days","1").param("shifts","1")
+                .param("versions",preview.versions()).param("week",next.plusWeeks(1).toString()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/staff/"+staffId+"?week="+next.plusWeeks(1)));
     }
 }

@@ -9,6 +9,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.logout.SecurityContextLogoutHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.ModelAndView;
@@ -70,8 +71,10 @@ public class HomeController {
         return new ModelAndView("redirect:/admin/login");
     }
 
-    @GetMapping("/error")
+    @RequestMapping(value = "/error", method = {RequestMethod.GET, RequestMethod.POST})
     public ModelAndView error() {
-        return new ModelAndView("error/error");
+        ModelAndView view = new ModelAndView("error/error");
+        view.setStatus(org.springframework.http.HttpStatus.FORBIDDEN);
+        return view;
     }
 }
