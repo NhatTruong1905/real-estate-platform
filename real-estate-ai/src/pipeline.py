@@ -9,7 +9,7 @@ from src.api.schemas import RealEstateIntentSummary
 from src.config import Settings
 from src.embeddings.embedder import create_embedding
 from src.llm.llm_client import create_llm
-from src.retrieval.conversation import ConversationManager, sanitize_and_budget_history
+from src.retrieval.conversation import ConversationManager
 from src.retrieval.context import ContextBuilder
 from src.utils.output import clean_output_text
 from src.prompts.prompt_templates import ANSWER_PROMPT
