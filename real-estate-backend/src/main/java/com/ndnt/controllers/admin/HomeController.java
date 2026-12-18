@@ -23,8 +23,11 @@ public class HomeController {
     @Autowired
     private DashboardService dashboardService;
 
-    @GetMapping("/")
-    public ModelAndView home() {
+    @GetMapping({"", "/"})
+    public ModelAndView home(Authentication authentication) {
+        if (authentication.getAuthorities().stream().noneMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) {
+            return new ModelAndView("redirect:/admin/properties-list");
+        }
         ModelAndView mav = new ModelAndView("index");
         mav.addObject("totalUsers", dashboardService.getTotalActiveUsers());
         mav.addObject("totalProperties", dashboardService.getTotalProperties());

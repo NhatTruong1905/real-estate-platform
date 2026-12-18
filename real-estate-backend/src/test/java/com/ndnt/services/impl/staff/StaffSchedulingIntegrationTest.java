@@ -168,7 +168,7 @@ class StaffSchedulingIntegrationTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/staff-schedule?week="+next)));
         mvc.perform(get("/admin/staff").param("week","invalid-date").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isUnprocessableEntity());
-        mvc.perform(get("/admin/staff-schedule").with(user("staff").roles("STAFF"))).andExpect(status().isOk());
+        mvc.perform(get("/admin/staff-schedule").with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
         mvc.perform(get("/admin/staff").with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/staff-schedule/copy").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/error").with(csrf()).with(user("admin").roles("ADMIN")))
