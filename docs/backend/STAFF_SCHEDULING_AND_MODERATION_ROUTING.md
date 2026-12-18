@@ -197,7 +197,7 @@ Nếu phần HUMAN_REVIEW chưa tồn tại, hoàn thiện quản lý lịch và
 
 Các điểm này không thay đổi yêu cầu cốt lõi: quản lý ca theo tuần, kế thừa tuần trước và email HUMAN_REVIEW cho người đang trực.
 
-## 13. Hiện trạng triển khai ngày 16/12/2026
+## 13. Hiện trạng triển khai, cập nhật ngày 18/12/2026
 
 ### Đã hiện thực
 
@@ -218,7 +218,68 @@ Các điểm này không thay đổi yêu cầu cốt lõi: quản lý ca theo t
 - [PostgreSQL 007](../../real-estate-backend/db/migrations/007_staff_schedule_postgresql_forward.sql).
 - [MySQL 007](../../real-estate-backend/db/migrations/007_staff_schedule_mysql_forward.sql).
 
-Các script tạo bảng mới và cấu hình singleton, không tự bật staff hay sửa dữ liệu tin cũ. Chưa chạy migration lên DB thật trong lượt triển khai này. Phải sao lưu và áp dụng theo quy trình môi trường; MySQL DDL tự commit.
+Các script tạo bảng mới và cấu hình singleton. MySQL DDL tự commit; áp dụng migration theo quy trình của từng môi trường.
+
+Ngày 18/12/2026 đã áp dụng migration MySQL 007 thành công vào database local `realestate_db`. Trước khi áp dụng, database thiếu cả 5 bảng lịch trực; trang quản lý nhân viên lỗi khi truy vấn `staff_schedule_config`. Cấu hình `ddl-auto=none` yêu cầu chạy migration để bổ sung schema.
+
+### Các bảng quản lý nhân viên và ca làm
+
+Tài khoản nhân viên lấy từ bảng `user`, lọc theo role có code `ROLE_STAFF`. Migration 007 bổ sung 5 bảng phục vụ lịch trực và thông tin nhận kiểm duyệt.
+
+| Bảng | Vai trò |
+|---|---|
+| `staff_shift_assignment` | Mỗi dòng gán một nhân viên vào một ca của một ngày cụ thể. Lưu `staff_id`, `work_date`, `shift_number` và `week_id`. |
+| `staff_schedule_week` | Lưu lịch tuần bắt đầu vào thứ Hai, giờ hai ca của tuần và nguồn lịch `EMPTY`, `INHERITED` hoặc `MANUAL`. Snapshot giờ giúp lịch tuần đã lưu giữ giờ cũ khi cấu hình mặc định thay đổi. |
+| `staff_schedule_config` | Một dòng cấu hình có `id=1`, lưu giờ hai ca mặc định cho tuần mới cùng version/revision phục vụ kiểm soát thay đổi đồng thời. |
+| `staff_moderation_profile` | Lưu Gmail nhận thông báo và trạng thái bật/tắt tham gia kiểm duyệt của từng nhân viên; `user_id` tham chiếu `user.id`. |
+| `staff_schedule_audit` | Lưu người thực hiện, thời điểm, loại thao tác và chi tiết thay đổi lịch hoặc thông tin nhận việc. |
+
+Quan hệ phân ca được lưu bằng `staff_shift_assignment.staff_id → user.id` và `staff_shift_assignment.week_id → staff_schedule_week.id`. Một nhân viên có nhiều dòng phân công; một lịch tuần có nhiều dòng phân công. Về nghiệp vụ, nhân viên và ca làm có quan hệ nhiều–nhiều, trong đó một ca cụ thể được xác định bởi `work_date` và `shift_number`.
+
+Ví dụ, hai nhân viên cùng trực ca sáng ngày 21/12/2026 và nhân viên 8 trực thêm ca chiều được lưu như sau.
+
+| staff_id | work_date | shift_number |
+|---|---|---|
+| 8 | 2026-12-21 | 1 |
+| 9 | 2026-12-21 | 1 |
+| 8 | 2026-12-21 | 2 |
+
+Ràng buộc unique `(work_date, shift_number, staff_id)` ngăn gán trùng một nhân viên vào cùng ca. `shift_number` nhận giá trị 1 hoặc 2. Giờ mặc định ban đầu là 08:00–12:00 và 13:00–17:00, được sao chép vào lịch tuần khi tạo.
+
+Số ca/tuần trên trang nhân viên được tính bằng số dòng phân công của nhân viên trong lịch tuần đang xem. Ví dụ trên có 2 ca cho nhân viên 8 và 1 ca cho nhân viên 9. Đây là số ca được phân công; dữ liệu chấm công thực tế cần một nghiệp vụ riêng.
+
+Các bảng giao việc hiện có vẫn phục vụ đối tượng được giao và kiểm tra quyền truy cập của Staff.
+
+| Bảng | Đối tượng phân công |
+|---|---|
+| `assignment_property` | Tin bất động sản do nhân viên phụ trách. |
+| `assignment_user` | Khách hàng do nhân viên phụ trách. |
+| `assignment_interaction` | Tương tác do nhân viên phụ trách. |
+
+Ví dụ, lịch trực sáng thứ Hai của nhân viên A được lưu trong `staff_shift_assignment`; việc giao tin số 123 cho A được lưu trong `assignment_property`. Phân công xử lý tin có thể tiếp tục sau thời điểm kết thúc ca trực.
+
+### Endpoint Admin quản lý và xem ca làm
+
+Các route được xử lý bởi [StaffScheduleController](../../real-estate-backend/src/main/java/com/ndnt/controllers/admin/StaffScheduleController.java), dùng phiên đăng nhập Admin và form Thymeleaf. Các yêu cầu POST gửi CSRF token từ form.
+
+| Method | Endpoint | Chức năng và tham số |
+|---|---|---|
+| GET | `/admin/staff` | Danh sách tài khoản `ROLE_STAFF`, tìm bằng `q`, lọc nhận kiểm duyệt bằng `enabled`, xem số ca theo `week`. |
+| GET | `/admin/staff/{id}` | Thông tin nhận việc, form phân ca và lịch cá nhân trong `week`. |
+| GET | `/admin/staff-schedule` | Thời khóa biểu 7 ngày, 2 ca trong `week`. Admin và Staff được xem. |
+| POST | `/admin/staff/{id}/moderation-profile` | Lưu `email`, `enabled`, `version`; `week` giữ tuần đang xem khi quay lại chi tiết. |
+| POST | `/admin/staff/{id}/assignments/preview` | Xem trước theo `from`, `to`, danh sách `days` (1–7), `shifts` (1–2), `remove`; nhận thêm `week` để giữ ngữ cảnh điều hướng. |
+| POST | `/admin/staff/{id}/assignments` | Xác nhận thêm/gỡ ca với tham số của bước xem trước và token `versions`; `week` giữ tuần khi quay lại chi tiết. |
+| POST | `/admin/staff-schedule/copy` | Sao chép tuần trước hoặc để trống tuần qua `week`, `version`, `empty`. |
+| POST | `/admin/staff-schedule/configure` | Lưu `firstStart`, `firstEnd`, `secondStart`, `secondEnd`, `version`; `week` giữ tuần đang xem. |
+
+Ngày nhận theo ISO `YYYY-MM-DD`, giờ theo ISO `HH:mm` hoặc `HH:mm:ss`. `week` chọn bất kỳ ngày nào trong tuần và được quy về thứ Hai. Khi bỏ `week`, các trang xem mặc định dùng tuần hiện tại theo múi giờ `Asia/Ho_Chi_Minh`. Form xác nhận phân ca cũ bỏ `week` sẽ quay về tuần chứa `from`.
+
+Điều hướng từ danh sách sang thời khóa biểu, từ chi tiết về danh sách, quay lại từ xem trước và chuyển hướng sau khi lưu đều giữ tuần đã chọn. Redirect ghi ngày dưới dạng ISO để tránh phụ thuộc định dạng ngày theo locale. Trang chi tiết hiển thị thông báo khi nhân viên có 0 ca trong tuần.
+
+Admin bắt đầu từ menu **Nhân viên & phân ca**, mở nhân viên, cấu hình Gmail và bật nhận kiểm duyệt, sau đó chọn ngày/thứ/ca để xem trước và xác nhận. Tài khoản phải hoạt động và bật nhận kiểm duyệt mới được thêm ca. Menu **Thời khóa biểu trực** mở lịch chung; chọn tuần hoặc chuyển tuần để xem các phân công.
+
+Ngày/giờ sai hoặc thiếu thứ/ca trả 422, ID nhân viên không tồn tại trả 404, phiên bản dữ liệu cũ trả 409. Trang `/admin/error` nhận cả GET và POST, trả 403 để xử lý đúng yêu cầu POST bị từ chối vì quyền hoặc CSRF.
 
 ### Phần chờ luồng AI moderation
 
@@ -238,5 +299,9 @@ Không gọi resolver trực tiếp từ mô hình để chọn người nhận 
 - Compile với Java 21/Maven wrapper: đạt.
 - `StaffSchedulingIntegrationTest`: 8/8 đạt trên H2; kiểm tra persistence, hai ca/ranh giới giờ Việt Nam, kế thừa/backfill/preview, tuần trống, sao chép thay thế, loại staff tắt, xung đột lưu đồng thời, gỡ đúng người, render SSR, quyền và CSRF.
 - `PropertyApprovalIntegrationTest` hiện có: 26/26 đạt. Tổng hai bộ: 34/34.
-- Chưa chạy QA tương tác bằng browser, chưa gửi mail thật, chưa áp dụng/kiểm tra migration trên MySQL/PostgreSQL thật.
+- Ngày 18/12/2026 chạy lại `StaffSchedulingIntegrationTest`: 8/8 đạt trên H2.
+- MySQL local `realestate_db`: migration 007 đã tạo đủ 5 bảng; đã kiểm tra cấu hình ban đầu, khóa ngoại và unique của `staff_shift_assignment`.
+- Backend compile và khởi động thành công trên cổng 8080. Đăng nhập Admin rồi gọi HTTP thực tế tới `/admin/staff`, `/admin/staff/8` và `/admin/staff-schedule`: cả ba trả 200 và render nội dung `staff-content`.
+- Sau khi cập nhật controller và template, kiểm tra HTTP trên MySQL local đạt cho tìm kiếm/lọc danh sách, tuần chuẩn hóa về thứ Hai, giữ tuần trong liên kết/form và POST xem trước phân ca. Các nhánh dữ liệu sai trả 422, thiếu nhân viên trả 404 và POST thiếu CSRF trả 403. Đã sửa route trang lỗi để POST bị từ chối hiển thị 403, khắc phục phản hồi 405 trước đó.
+- Chưa kiểm tra thao tác lưu phân ca trên MySQL, QA tương tác bằng browser, gửi mail thật hoặc migration trên PostgreSQL/production.
 - Bàn giao Admin SSR: [WEB_TO_MOBILE_HANDOFF.md](../handoffs/WEB_TO_MOBILE_HANDOFF.md#quản-lý-nhân-viên-và-lịch-trực); không cần sửa Flutter.
