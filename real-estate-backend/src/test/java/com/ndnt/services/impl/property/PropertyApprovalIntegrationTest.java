@@ -62,6 +62,7 @@ class PropertyApprovalIntegrationTest {
     @Autowired PropertyTypeRepository types;
     @Autowired PropertyCategoryRepository categories;
     @Autowired AssignmentPropertyRepository assignments;
+    @Autowired AssignmentInteractionRepository interactionAssignments;
     @Autowired InteractionRepository interactions;
     @Autowired InteractionTypeRepository interactionTypes;
     @Autowired PropertyImageRepository propertyImages;
@@ -72,6 +73,7 @@ class PropertyApprovalIntegrationTest {
     @Autowired LiveChatService liveChat;
     @Autowired FavoritePropertyService favorites;
     @Autowired JwtUtils jwt;
+    @Autowired org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder passwordEncoder;
     @MockitoBean AddressParseService parser;
 
     @MockitoBean PropertyMailer mailer;
@@ -120,6 +122,115 @@ class PropertyApprovalIntegrationTest {
         dto.setTypeId(typeId); dto.setCategoryId(categoryId); dto.setWardId(wardId); dto.setCity("Hồ Chí Minh"); return dto;
     }
     PropertyDTO create() { auth(owner); return service.saveOwnedProperty(form()); }
+
+    @Test void staffEntryAndMenuExposeOnlyAssignedManagementPages() throws Exception {
+        PropertyDTO property = create();
+        assign(property.getId());
+        mvc.perform(get("/admin/").with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/properties-list"));
+        mvc.perform(get("/admin").with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/properties-list"));
+        String html = mvc.perform(get("/admin/properties-list").param("staffId",unassigned.getId().toString())
+                        .with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(html.contains("href=\"/admin/properties-edit-"+property.getId()+"\""));
+        assertTrue(html.contains("href=\"/admin/interactions-list\""));
+        for (String path : List.of("/admin/users-list", "/admin/staff", "/admin/staff-schedule",
+                "/admin/property-types-list", "/admin/interaction-types-list", "/admin/roles-list",
+                "/admin/districts-list", "/admin/wards-list", "/admin/properties-edit", "/admin/interactions-edit")) {
+            assertFalse(html.contains("href=\""+path+"\""),path);
+            mvc.perform(get(path).with(user(staff.getUsername()).roles("STAFF")))
+                    .andExpect(status().isForbidden());
+        }
+        assertFalse(html.contains("id=\"assignModal\""));
+        for (String path : List.of("/admin/api/user-stats", "/admin/api/property-stats", "/admin/api/interaction-stats")) {
+            mvc.perform(get(path).with(user(staff.getUsername()).roles("STAFF"))).andExpect(status().isForbidden());
+        }
+        mvc.perform(post("/admin/api/users").with(csrf()).with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/admin/api/assignment").with(csrf()).with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/admin/api/assignment-interaction").with(csrf()).with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/admin/").with(user(owner.getUsername()).roles("USER"))).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/").with(anonymous())).andExpect(status().is3xxRedirection());
+        mvc.perform(get("/admin/").with(user(admin.getUsername()).roles("ADMIN"))).andExpect(status().isOk());
+        mvc.perform(get("/admin/users-list").with(user(admin.getUsername()).roles("ADMIN"))).andExpect(status().isOk());
+    }
+
+    @Test void staffCanSignInToAdminAndReachAssignedPropertyList() throws Exception {
+        staff.setPassword(passwordEncoder.encode("staff-entry-test"));
+        users.saveAndFlush(staff);
+        SecurityContextHolder.clearContext();
+        var login = mvc.perform(post("/admin/login").with(csrf())
+                        .param("username",staff.getUsername()).param("password","staff-entry-test"))
+                .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/admin/"))
+                .andReturn();
+        var session = (org.springframework.mock.web.MockHttpSession) login.getRequest().getSession(false);
+        assertNotNull(session);
+        mvc.perform(get("/admin/").session(session)).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/properties-list"));
+        mvc.perform(get("/admin/properties-list").session(session)).andExpect(status().isOk());
+    }
+
+    @Test void staffCannotCreateOrAccessAnotherStaffsProperty() throws Exception {
+        PropertyDTO property = create();
+        assign(property.getId());
+        mvc.perform(get("/admin/properties-edit-"+property.getId()).with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/admin/properties-edit-"+property.getId()).with(user(unassigned.getUsername()).roles("STAFF")))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/admin/api/properties/"+property.getId()).with(csrf())
+                        .with(user(unassigned.getUsername()).roles("STAFF"))).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/api/properties").with(csrf()).with(user(staff.getUsername()).roles("STAFF"))
+                        .contentType("application/json").content(json.writeValueAsString(form())))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/admin/api/properties/"+property.getId()).with(csrf())
+                        .with(user(staff.getUsername()).roles("STAFF"))).andExpect(status().isNoContent());
+        assertEquals(StatusProperty.DELETED.getStatus(),properties.findById(property.getId()).orElseThrow().getStatus());
+    }
+
+    @Test void staffInteractionReadsAndWritesRequireAssignment() throws Exception {
+        PropertyDTO property = create();
+        InteractionTypeEntity type = new InteractionTypeEntity();
+        type.setCode("STAFF_TEST_"+staff.getId()); type.setName("Liên hệ thử");
+        type = interactionTypes.save(type);
+        InteractionEntity row = new InteractionEntity();
+        row.setProperty(properties.getReferenceById(property.getId()));
+        row.setSender(other); row.setReceiver(owner); row.setInteractionType(type); row.setMessage("Before");
+        row = interactions.save(row);
+        AssignmentInteractionEntity assignment = new AssignmentInteractionEntity();
+        assignment.setStaff(staff); assignment.setInteraction(row); interactionAssignments.save(assignment);
+        Integer id = row.getId();
+        mvc.perform(get("/admin/interactions-list").with(user(staff.getUsername()).roles("STAFF"))
+                        .param("staffId",unassigned.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/interactions-edit-"+id)));
+        mvc.perform(get("/admin/interactions-list").with(user(unassigned.getUsername()).roles("STAFF")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("/admin/interactions-edit-"+id))));
+        mvc.perform(get("/admin/interactions-edit-"+id).with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/admin/interactions-edit-"+id).with(user(unassigned.getUsername()).roles("STAFF")))
+                .andExpect(status().isForbidden());
+        String payload = json.writeValueAsString(Map.of("id",id,"message","After","interactionTypeId",type.getId()));
+        mvc.perform(post("/admin/api/interactions").with(csrf()).with(user(unassigned.getUsername()).roles("STAFF"))
+                        .contentType("application/json").content(payload)).andExpect(status().isForbidden());
+        mvc.perform(delete("/admin/api/interactions/"+id).with(csrf()).with(user(unassigned.getUsername()).roles("STAFF")))
+                .andExpect(status().isForbidden());
+        assertEquals("Before",interactions.findById(id).orElseThrow().getMessage());
+        mvc.perform(post("/admin/api/interactions").with(csrf()).with(user(staff.getUsername()).roles("STAFF"))
+                        .contentType("application/json").content("{\"message\":\"Unauthorized create\"}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/admin/api/interactions").with(user(staff.getUsername()).roles("STAFF"))
+                        .contentType("application/json").content(payload)).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/api/interactions").with(csrf()).with(user(staff.getUsername()).roles("STAFF"))
+                        .contentType("application/json").content(payload)).andExpect(status().isOk());
+        assertEquals("After",interactions.findById(id).orElseThrow().getMessage());
+        mvc.perform(delete("/admin/api/interactions/"+id).with(csrf()).with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().isNoContent());
+        assertEquals(0,interactions.findById(id).orElseThrow().getStatus());
+    }
 
     @Test void ownerPaginationIsBoundedOrderedAndPrivate() throws Exception {
         PropertyDTO first = create(), second = create(), third = create();
