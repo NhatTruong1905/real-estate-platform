@@ -4,10 +4,8 @@ import com.ndnt.model.dto.UserAdminDTO;
 import com.ndnt.model.dto.UserDTO;
 import com.ndnt.model.dto.request.UserRequestDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
-import com.ndnt.services.interfaces.user.AssignmentUserService;
 import com.ndnt.services.interfaces.user.RoleService;
 import com.ndnt.services.interfaces.user.UserService;
-import com.ndnt.utils.SecurityUtils;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -33,8 +31,6 @@ public class UserController {
 
     @Autowired
     private RoleService roleService;
-    @Autowired
-    private AssignmentUserService assignmentUserService;
 
     @GetMapping("/users-list")
     public ModelAndView listUsers(@RequestParam(defaultValue = "1") int page,
@@ -43,11 +39,6 @@ public class UserController {
         ModelAndView mav = new ModelAndView("user/list");
         Pageable pageable = PageRequest.of(page - 1, size, Sort.by("id").descending());
 
-        if (SecurityUtils.getAuthorities().contains("ROLE_STAFF")) {
-            String username = SecurityUtils.getPrincipal().getUsername();
-            Integer staffId = this.userService.findByUsername(username).getId();
-            searchDTO.setStaffId(staffId);
-        }
         Page<UserDTO> userPage = this.userService.getUsers(searchDTO, pageable);
 
         mav.addObject("users", userPage.getContent());
@@ -85,14 +76,6 @@ public class UserController {
     public ModelAndView editUser(@PathVariable Integer id) {
         ModelAndView mav = new ModelAndView("user/edit");
 
-        if (SecurityUtils.getAuthorities().contains("ROLE_STAFF")) {
-            String username = SecurityUtils.getPrincipal().getUsername();
-            Integer staffId = this.userService.findByUsername(username).getId();
-            if (!staffId.equals(id) && !this.assignmentUserService.isStaffOfUser(staffId, id)) {
-                mav.setViewName("error/error");
-                return mav;
-            }
-        }
 
         UserDTO userDTO = this.userService.findById(id);
         if (userDTO == null) {
@@ -101,7 +84,7 @@ public class UserController {
         }
 
         mav.addObject("roles", this.roleService.getRoles());
-        mav.addObject("user", this.userService.findById(id));
+        mav.addObject("user", userDTO);
         return mav;
     }
 

@@ -3,15 +3,11 @@ package com.ndnt.controllers.admin;
 import com.ndnt.model.dto.InteractionDTO;
 import com.ndnt.model.dto.request.InteractionRequestDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
-import com.ndnt.services.interfaces.auth.*;
-import com.ndnt.services.interfaces.property.*;
-import com.ndnt.services.interfaces.customer.*;
-import com.ndnt.services.interfaces.chat.*;
-import com.ndnt.services.interfaces.user.*;
-import com.ndnt.services.interfaces.catalog.*;
-import com.ndnt.services.interfaces.dashboard.*;
-import com.ndnt.services.interfaces.mail.*;
-import com.ndnt.services.interfaces.storage.*;
+import com.ndnt.services.interfaces.property.PropertyService;
+import com.ndnt.services.interfaces.customer.AssignmentInteractionService;
+import com.ndnt.services.interfaces.customer.InteractionService;
+import com.ndnt.services.interfaces.customer.InteractionTypeService;
+import com.ndnt.services.interfaces.user.UserService;
 import com.ndnt.utils.SecurityUtils;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +16,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
@@ -43,6 +40,13 @@ public class InteractionController {
     @Autowired
     private AssignmentInteractionService assignmentInteractionService;
 
+    private void requireAssignedInteraction(Integer id) {
+        if (SecurityUtils.getAuthorities().contains("ROLE_ADMIN")) return;
+        Integer staffId = userService.findByUsername(SecurityUtils.getUsername()).getId();
+        if (id == null || !assignmentInteractionService.isStaffOfInteraction(staffId, id)) {
+            throw new AccessDeniedException("Nhân viên chỉ được xử lý tương tác đã được phân công.");
+        }
+    }
     @GetMapping("/interactions-list")
     public ModelAndView listInteraction(@RequestParam(defaultValue = "1") int page,
                                         @RequestParam(defaultValue = "8") int size,
@@ -51,19 +55,20 @@ public class InteractionController {
         Pageable pageable = PageRequest.of(page - 1, size, Sort.by("id").descending());
 
         if (SecurityUtils.getAuthorities().contains("ROLE_STAFF")) {
-            String username = SecurityUtils.getPrincipal().getUsername();
+            String username = SecurityUtils.getUsername();
             Integer staffId = this.userService.findByUsername(username).getId();
             searchDTO.setStaffId(staffId);
         }
         Page<InteractionDTO> interactionPage = this.interactionService.getInteractions(searchDTO, pageable);
 
-        mav.addObject("staffs", this.userService.getListStaff());
+        if (SecurityUtils.getAuthorities().contains("ROLE_ADMIN")) {
+            mav.addObject("staffs", this.userService.getListStaff());
+        }
         mav.addObject("interactions", interactionPage.getContent());
         mav.addObject("currentPage", page);
         mav.addObject("totalPages", interactionPage.getTotalPages());
         mav.addObject("totalItems", interactionPage.getTotalElements());
         mav.addObject("interactionTypes", this.interactionTypeService.getInteractionTypes());
-        mav.addObject("staffs", this.userService.getListStaff());
         mav.addObject("search", searchDTO);
 
         int windowSize = 5;
@@ -94,14 +99,7 @@ public class InteractionController {
     public ModelAndView editInteraction(@PathVariable Integer id) {
         ModelAndView mav = new ModelAndView("interaction/edit");
 
-        if (SecurityUtils.getAuthorities().contains("ROLE_STAFF")) {
-            String username = SecurityUtils.getPrincipal().getUsername();
-            Integer staffId = this.userService.findByUsername(username).getId();
-            if (!this.assignmentInteractionService.isStaffOfInteraction(staffId, id)) {
-                mav.setViewName("error/error");
-                return mav;
-            }
-        }
+        requireAssignedInteraction(id);
 
         InteractionDTO interactionDTO = this.interactionService.findById(id);
         if (interactionDTO == null) {
@@ -109,7 +107,7 @@ public class InteractionController {
             return mav;
         }
 
-        mav.addObject("interaction", this.interactionService.findById(id));
+        mav.addObject("interaction", interactionDTO);
         mav.addObject("users", this.userService.getUsers());
         mav.addObject("interactionTypes", this.interactionTypeService.getInteractionTypes());
         mav.addObject("properties", this.propertyService.getProperties());
@@ -118,6 +116,7 @@ public class InteractionController {
 
     @PostMapping("/api/interactions")
     public ResponseEntity<?> createOrUpdateInteraction(@Valid @RequestBody InteractionDTO interactionDTO, BindingResult bindingResult) {
+        requireAssignedInteraction(interactionDTO.getId());
         if (bindingResult.hasErrors()) {
             List<String> errors = bindingResult.getFieldErrors()
                     .stream()
@@ -141,6 +140,7 @@ public class InteractionController {
 
     @DeleteMapping("/api/interactions/{id}")
     public ResponseEntity<?> deleteInteraction(@PathVariable Integer id) {
+        requireAssignedInteraction(id);
         this.interactionService.deleteInteraction(id);
         return ResponseEntity.noContent().build();
     }

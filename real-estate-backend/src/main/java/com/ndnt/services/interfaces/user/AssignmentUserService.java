@@ -9,5 +9,4 @@ public interface AssignmentUserService {
 
     List<Integer> getAssignedStaffIdsByUser(Integer userId);
 
-    boolean isStaffOfUser(Integer staffId, Integer userid);
 }
