@@ -8,7 +8,7 @@ import httpx
 import pika
 from dotenv import load_dotenv
 from src.config import Settings
-from src.ingestion.messaging import BrokerSettings, EXCHANGE, QUEUE, RETRY, DLQ, declare_topology
+from src.ingestion.messaging import BrokerSettings, QUEUE, RETRY, DLQ, declare_topology
 from src.embeddings.embedder import create_embedding
 from src.vectordb.vector_store import QdrantParentStore
 

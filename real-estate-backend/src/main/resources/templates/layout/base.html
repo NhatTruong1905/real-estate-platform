@@ -105,8 +105,8 @@
     </div>
 
     <nav class="mt-2 mb-4">
-        <div class="sidebar-heading">Workspace</div>
-        <a th:href="@{/admin/}" class="nav-link-custom" th:classappend="${activeMenu == 'dashboard' ? 'active' : ''}">
+        <div sec:authorize="hasRole('ADMIN')" class="sidebar-heading">Workspace</div>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/}" class="nav-link-custom" th:classappend="${activeMenu == 'dashboard' ? 'active' : ''}">
             <i class="bi bi-house-door"></i> Dashboard
         </a>
 
@@ -129,9 +129,9 @@
         <div class="sidebar-heading">Khách hàng & Đối tác</div>
         <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/staff}" class="nav-link-custom"
            th:classappend="${activeMenu == 'staff' ? 'active' : ''}"><i class="bi bi-person-badge"></i> Nhân viên &amp; phân ca</a>
-        <a th:href="@{/admin/staff-schedule}" class="nav-link-custom"
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/staff-schedule}" class="nav-link-custom"
            th:classappend="${activeMenu == 'staffSchedule' ? 'active' : ''}"><i class="bi bi-calendar-week"></i> Thời khóa biểu trực</a>
-        <a th:href="@{/admin/users-list}" class="nav-link-custom"
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/users-list}" class="nav-link-custom"
            th:classappend="${activeMenu == 'user' ? 'active' : ''}">
             <i class="bi bi-people"></i> Tài khoản
         </a>

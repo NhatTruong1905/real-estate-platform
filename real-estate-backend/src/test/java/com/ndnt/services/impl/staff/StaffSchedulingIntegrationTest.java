@@ -57,6 +57,40 @@ class StaffSchedulingIntegrationTest {
         var preview=service.preview(staffId,date,date,List.of(date.getDayOfWeek().getValue()),List.of(1,2),false);
         service.assign(preview);
     }
+    @Test void accountGmailDefaultsApplyToDisplayAssignmentsAndDutyUntilProfileIsSaved() {
+        profiles.deleteById(staffId);
+        var staff = users.findById(staffId).orElseThrow();
+        String email = "account" + staffId + "@gmail.com";
+        staff.setEmail("  " + email.toUpperCase(Locale.ROOT) + "  ");
+        users.saveAndFlush(staff);
+
+        var person = service.person(staffId,next);
+        assertEquals(email,person.email());
+        assertTrue(person.enabled());
+        assertEquals(-1,person.version());
+        assertFalse(profiles.existsById(staffId));
+        assertTrue(service.staff(next,email,true).stream().anyMatch(p -> p.id().equals(staffId)));
+        assign(next);
+        var recipients = service.onDuty(Instant.parse("2026-12-21T01:00:00Z")).recipients();
+        assertEquals(email,recipients.getFirst().email());
+
+        service.profile(staffId,"override"+staffId+"@gmail.com",false,person.version());
+        assertFalse(service.person(staffId,next).enabled());
+        assertEquals("override"+staffId+"@gmail.com",service.person(staffId,next).email());
+        assertTrue(service.onDuty(Instant.parse("2026-12-21T01:00:00Z")).recipients().isEmpty());
+    }
+    @Test void missingOrNonGmailAccountEmailDefaultsToEmptyAndDisabled() {
+        profiles.deleteById(staffId);
+        var staff = users.findById(staffId).orElseThrow();
+        for (String email : Arrays.asList(null,"  ","staff"+staffId+"@example.com","invalid"+staffId+"@gmail.com.extra")) {
+            staff.setEmail(email);
+            staff = users.saveAndFlush(staff);
+            var person = service.person(staffId,next);
+            assertEquals("",person.email());
+            assertFalse(person.enabled());
+            assertThrows(PropertyProblem.class,() -> service.preview(staffId,next,next,List.of(1),List.of(1),false));
+        }
+    }
     @Test void persistsBothShiftsAndFiltersDutyBoundaries() {
         assign(next);
         assertEquals(2,service.person(staffId,next).shifts());
@@ -134,7 +168,7 @@ class StaffSchedulingIntegrationTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/staff-schedule?week="+next)));
         mvc.perform(get("/admin/staff").param("week","invalid-date").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isUnprocessableEntity());
-        mvc.perform(get("/admin/staff-schedule").with(user("staff").roles("STAFF"))).andExpect(status().isOk());
+        mvc.perform(get("/admin/staff-schedule").with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
         mvc.perform(get("/admin/staff").with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/staff-schedule/copy").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/error").with(csrf()).with(user("admin").roles("ADMIN")))

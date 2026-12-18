@@ -4,15 +4,13 @@ import com.ndnt.model.dto.PropertyDTO;
 import com.ndnt.model.dto.request.PropertyRequestDTO;
 import com.ndnt.model.dto.response.ResponseDTO;
 import com.ndnt.model.enums.StatusProperty;
-import com.ndnt.services.interfaces.auth.*;
-import com.ndnt.services.interfaces.property.*;
-import com.ndnt.services.interfaces.customer.*;
-import com.ndnt.services.interfaces.chat.*;
-import com.ndnt.services.interfaces.user.*;
-import com.ndnt.services.interfaces.catalog.*;
-import com.ndnt.services.interfaces.dashboard.*;
-import com.ndnt.services.interfaces.mail.*;
-import com.ndnt.services.interfaces.storage.*;
+import com.ndnt.services.interfaces.property.AssignmentPropertyService;
+import com.ndnt.services.interfaces.property.PropertyService;
+import com.ndnt.services.interfaces.user.UserService;
+import com.ndnt.services.interfaces.catalog.DistrictService;
+import com.ndnt.services.interfaces.catalog.PropertyCategoryService;
+import com.ndnt.services.interfaces.catalog.PropertyTypeService;
+import com.ndnt.services.interfaces.catalog.WardService;
 import com.ndnt.utils.SecurityUtils;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +19,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.*;
@@ -47,6 +46,13 @@ public class PropertyController {
     @Autowired
     private AssignmentPropertyService assignmentPropertyService;
 
+    private void requireAssignedProperty(Integer id) {
+        if (SecurityUtils.getAuthorities().contains("ROLE_ADMIN")) return;
+        Integer staffId = userService.findByUsername(SecurityUtils.getUsername()).getId();
+        if (id == null || !assignmentPropertyService.isStaffOfProperty(staffId, id)) {
+            throw new AccessDeniedException("Nhân viên chỉ được xử lý tin đã được phân công.");
+        }
+    }
 
     @GetMapping("/properties-list")
     public ModelAndView listProperty(@RequestParam(defaultValue = "1") int page,
@@ -56,13 +62,15 @@ public class PropertyController {
         Pageable pageable = PageRequest.of(page - 1, size, Sort.by("id").descending());
 
         if (SecurityUtils.getAuthorities().contains("ROLE_STAFF")) {
-            String username = SecurityUtils.getPrincipal().getUsername();
+            String username = SecurityUtils.getUsername();
             Integer staffId = this.userService.findByUsername(username).getId();
             searchDTO.setStaffId(staffId);
         }
         Page<PropertyDTO> propertyPage = this.propertyService.getProperties(searchDTO, pageable);
 
-        mav.addObject("staffs", this.userService.getListStaff());
+        if (SecurityUtils.getAuthorities().contains("ROLE_ADMIN")) {
+            mav.addObject("staffs", this.userService.getListStaff());
+        }
         mav.addObject("properties", propertyPage.getContent());
         mav.addObject("currentPage", page);
         mav.addObject("totalPages", propertyPage.getTotalPages());
@@ -102,14 +110,7 @@ public class PropertyController {
     public ModelAndView editProperty(@PathVariable Integer id) {
         ModelAndView mav = new ModelAndView("property/edit");
 
-        if (SecurityUtils.getAuthorities().contains("ROLE_STAFF")) {
-            String username = SecurityUtils.getPrincipal().getUsername();
-            Integer staffId = this.userService.findByUsername(username).getId();
-            if (!this.assignmentPropertyService.isStaffOfProperty(staffId, id)) {
-                mav.setViewName("error/error");
-                return mav;
-            }
-        }
+        requireAssignedProperty(id);
 
         PropertyDTO propertyDTO = this.propertyService.findById(id);
         if (propertyDTO == null) {
@@ -121,13 +122,14 @@ public class PropertyController {
         mav.addObject("types", this.propertyTypeService.getPropertyTypes());
         mav.addObject("categories", this.propertyCategoryService.getPropertyCategories());
         mav.addObject("wards", this.wardService.getWards());
-        mav.addObject("property", this.propertyService.findById(id));
+        mav.addObject("property", propertyDTO);
         mav.addObject("status", StatusProperty.values());
         return mav;
     }
 
     @PostMapping("/api/properties")
     public ResponseEntity<?> createOrUpdateProperty(@Valid @RequestBody PropertyDTO propertyDTO, BindingResult bindingResult) {
+        requireAssignedProperty(propertyDTO.getId());
         if (bindingResult.hasErrors()) {
             List<String> errors = bindingResult.getFieldErrors()
                     .stream()
@@ -150,6 +152,7 @@ public class PropertyController {
 
     @DeleteMapping("/api/properties/{id}")
     public ResponseEntity<?> deleteProperty(@PathVariable Integer id) {
+        requireAssignedProperty(id);
         this.propertyService.deleteProperty(id);
         return ResponseEntity.noContent().build();
     }

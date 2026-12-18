@@ -45,8 +45,4 @@ public class AssignmentUserServiceImpl implements AssignmentUserService {
         return assignments.stream().map(a -> a.getStaff().getId()).collect(Collectors.toList());
     }
 
-    @Override
-    public boolean isStaffOfUser(Integer staffId, Integer userid) {
-        return this.assignmentUserRepository.existsByStaff_IdAndUser_Id(staffId, userid);
-    }
 }

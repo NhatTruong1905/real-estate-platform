@@ -18,6 +18,7 @@ import java.util.stream.*;
 @Service @RequiredArgsConstructor @Transactional
 public class StaffScheduleServiceImpl implements StaffScheduleService {
     public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private static final String GMAIL_PATTERN = "[a-z0-9](?:[a-z0-9._%+\\-]{0,63})@gmail\\.com";
     private final StaffScheduleConfigRepository configs;
     private final StaffScheduleWeekRepository weeks;
     private final StaffModerationProfileRepository profiles;
@@ -60,20 +61,30 @@ public class StaffScheduleServiceImpl implements StaffScheduleService {
             throw invalid("Tài khoản phải có vai trò nhân viên.");
         return user;
     }
+    private StaffModerationProfile moderationProfile(UserEntity user) {
+        return profiles.findById(user.getId()).orElseGet(() -> {
+            var profile = new StaffModerationProfile();
+            String email = user.getEmail() == null ? "" : user.getEmail().strip().toLowerCase(Locale.ROOT);
+            boolean hasGmail = email.matches(GMAIL_PATTERN);
+            profile.setEmail(hasGmail ? email : "");
+            profile.setEnabled(hasGmail);
+            return profile;
+        });
+    }
     private boolean eligible(UserEntity user) {
         return Integer.valueOf(1).equals(user.getStatus()) && user.getRole() != null
                 && "ROLE_STAFF".equals(user.getRole().getCode())
-                && profiles.findById(user.getId()).map(StaffModerationProfile::isEnabled).orElse(false);
+                && moderationProfile(user).isEnabled();
     }
     private String name(UserEntity user) {
         return user.getFullname() == null || user.getFullname().isBlank() ? user.getUsername() : user.getFullname();
     }
     private Person person(UserEntity user,StaffScheduleWeek week) {
-        var profile = profiles.findById(user.getId()).orElse(null);
+        var profile = moderationProfile(user);
         long count = week.getAssignments().stream().filter(a -> a.getStaff().getId().equals(user.getId())).count();
-        return new Person(user.getId(),name(user),user.getUsername(),profile == null ? "" : profile.getEmail(),
-                profile != null && profile.isEnabled(),Integer.valueOf(1).equals(user.getStatus()),count,
-                profile == null ? -1 : profile.getVersion());
+        return new Person(user.getId(),name(user),user.getUsername(),profile.getEmail(),
+                profile.isEnabled(),Integer.valueOf(1).equals(user.getStatus()),count,
+                profile.getVersion() == null ? -1 : profile.getVersion());
     }
     private StaffScheduleWeek fresh(LocalDate start,StaffScheduleConfig config) {
         var week = new StaffScheduleWeek(); week.setWeekStart(start); week.setSource("EMPTY");
@@ -167,7 +178,7 @@ public class StaffScheduleServiceImpl implements StaffScheduleService {
     @Override public void profile(Integer id,String email,boolean enabled,long version) {
         admin(); var config = lock(); var staff = user(id);
         email = email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
-        if (!email.matches("[a-z0-9](?:[a-z0-9._%+\\-]{0,63})@gmail\\.com")) throw invalid("Nhập địa chỉ Gmail hợp lệ để nhận việc.");
+        if (!email.matches(GMAIL_PATTERN)) throw invalid("Nhập địa chỉ Gmail hợp lệ để nhận việc.");
         if (enabled && !Integer.valueOf(1).equals(staff.getStatus())) throw invalid("Không thể bật kiểm duyệt cho tài khoản bị khóa.");
         var profile = profiles.findById(id).orElse(null);
         if ((profile==null ? -1 : profile.getVersion()) != version) throw conflict();
@@ -286,7 +297,7 @@ public class StaffScheduleServiceImpl implements StaffScheduleService {
         final Integer activeShift=shift;
         var recipients=week.getAssignments().stream().filter(a -> Objects.equals(activeShift,a.getShiftNumber()) && a.getWorkDate().equals(now.toLocalDate()))
                 .map(StaffShiftAssignment::getStaff).filter(this::eligible)
-                .map(u -> new Recipient(u.getId(),name(u),profiles.findById(u.getId()).orElseThrow().getEmail())).distinct().toList();
+                .map(u -> new Recipient(u.getId(),name(u),moderationProfile(u).getEmail())).distinct().toList();
         return new Duty(now.toLocalDate(),shift,recipients,recipients.isEmpty()?fallbackEmail:null);
     }
     @Override public void ensureCurrentWeek() { var config=lock(); resolve(monday(today()),true,config); }

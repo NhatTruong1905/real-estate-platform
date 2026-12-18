@@ -28,10 +28,10 @@ Tái sử dụng tài khoản/role hiện có; agent cần đọc `UserEntity`, 
 | Vai trò | Quyền |
 |---|---|
 | `ROLE_ADMIN` | Xem/quản lý nhân viên, email nhận việc, trạng thái tham gia kiểm duyệt, cấu hình ca, tạo/sửa lịch, xem thời khóa biểu và điều phối lại tin |
-| `ROLE_STAFF` | Đề xuất: xem lịch và hàng đợi được giao, nhận xử lý và quyết định tin theo quyền duyệt hiện có; không sửa nhân viên hoặc lịch |
+| `ROLE_STAFF` | Truy cập Admin, xem/sửa/xử lý tin bất động sản và lịch sử tương tác đã được phân công. Đăng nhập chuyển tới danh sách tin. Dashboard, tài khoản, nhân viên, lịch trực, danh mục và phân công dành cho Admin |
 | User thường | Không truy cập màn hình/lịch/dữ liệu nhân viên nội bộ |
 
-- Menu quản lý chỉ hiện với Admin; Backend kiểm tra quyền mọi thao tác đọc/ghi quản trị, không chỉ ẩn nút. Tài khoản đã xác thực nhưng trái quyền trả 403 theo cơ chế hiện có.
+- Menu STAFF gồm tin đăng và lịch sử liên hệ. Admin có đầy đủ menu quản trị. Backend kiểm tra quyền endpoint và phân công cho thao tác đọc/ghi trên từng tin hoặc tương tác; tài khoản trái quyền nhận 403 theo cơ chế hiện có.
 - Nhân viên được phân ca phải có role staff, tài khoản đang hoạt động và được bật tham gia kiểm duyệt.
 - Email nhận việc liên kết với nhân viên, có thể khác email đăng nhập. Đề xuất giữ yêu cầu Gmail từ chính sách trước, kiểm tra định dạng và lọc trùng người nhận; không yêu cầu tích hợp tài khoản Google.
 - Khóa tài khoản/tắt tham gia kiểm duyệt có hiệu lực ngay với việc nhận tin mới. Không xóa lịch sử phân ca/quyết định; xử lý tin tồn theo mục 7.

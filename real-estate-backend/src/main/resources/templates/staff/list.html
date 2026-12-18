@@ -2,8 +2,13 @@
 <head th:replace="~{layout/base :: head}"></head>
 <body th:replace="~{layout/base :: main('staff', ~{::#staff-content})}">
 <div id="staff-content">
-    <div class="d-flex justify-content-between align-items-center mb-4"><div><p class="text-muted mb-1">Đội ngũ kiểm duyệt</p><h3>Nhân viên &amp; phân ca</h3></div>
-        <a th:href="@{/admin/staff-schedule(week=${selectedWeek})}" class="btn btn-outline-primary">Thời khóa biểu</a></div>
+    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
+        <div>
+            <p class="text-uppercase text-muted fw-bold mb-1" style="font-size: 0.75rem; letter-spacing: 1px;">Đội ngũ kiểm duyệt</p>
+            <h3 class="fw-bold mb-0 text-dark">Nhân viên &amp; phân ca</h3>
+        </div>
+        <a th:href="@{/admin/staff-schedule(week=${selectedWeek})}" class="btn btn-outline-primary">Thời khóa biểu</a>
+    </div>
     <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
     <form th:action="@{/admin/staff}" method="get" class="card card-body mb-4">
         <div class="row g-3 align-items-end"><div class="col-md-4"><label for="q" class="form-label">Tìm nhân viên</label><input id="q" name="q" class="form-control" th:value="${q}" placeholder="Tên, tài khoản hoặc Gmail"></div>

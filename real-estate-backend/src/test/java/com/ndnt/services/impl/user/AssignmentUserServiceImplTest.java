@@ -76,14 +76,4 @@ public class AssignmentUserServiceImplTest {
         verify(assignmentUserRepository, times(1)).findByUser_Id(1);
     }
 
-    @Test
-    @DisplayName("isStaffOfUser - Kiểm tra nhân viên có phụ trách người dùng không")
-    void isStaffOfUser_Success() {
-        when(assignmentUserRepository.existsByStaff_IdAndUser_Id(10, 1)).thenReturn(true);
-
-        boolean result = assignmentUserService.isStaffOfUser(10, 1);
-
-        assertTrue(result);
-        verify(assignmentUserRepository, times(1)).existsByStaff_IdAndUser_Id(10, 1);
-    }
 }

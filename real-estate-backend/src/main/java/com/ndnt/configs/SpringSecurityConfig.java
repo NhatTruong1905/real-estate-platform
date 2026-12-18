@@ -4,6 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -41,21 +42,14 @@ public class SpringSecurityConfig {
                         .requestMatchers(matcher.matcher("/admin/login")).permitAll()
                         .requestMatchers(matcher.matcher("/admin/logout")).permitAll()
                         .requestMatchers(matcher.matcher("/admin/error")).permitAll()
-                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/admin/staff-schedule").hasAnyRole("STAFF", "ADMIN")
-                        .requestMatchers(new OrRequestMatcher(
-                                matcher.matcher("/admin/"),
-                                matcher.matcher("/admin/properties-list"),
-                                matcher.matcher("/admin/properties-edit*"),
-                                matcher.matcher("/admin/api/properties"),
-                                matcher.matcher("/admin/api/properties/**"),
-                                matcher.matcher("/admin/interactions-list"),
-                                matcher.matcher("/admin/interactions-edit*"),
-                                matcher.matcher("/admin/api/interactions"),
-                                matcher.matcher("/admin/api/interactions/**"),
-                                matcher.matcher("/admin/users-list"),
-                                matcher.matcher("/admin/users-edit*"),
-                                matcher.matcher("/admin/api/users")
-                        )).hasAnyRole("STAFF", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/admin", "/admin/",
+                                "/admin/properties-list", "/admin/properties-edit-{id}",
+                                "/admin/interactions-list", "/admin/interactions-edit-{id}")
+                        .hasAnyRole("STAFF", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/admin/api/properties", "/admin/api/interactions")
+                        .hasAnyRole("STAFF", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/admin/api/properties/{id}", "/admin/api/interactions/{id}")
+                        .hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers(matcher.matcher("/admin/**")).hasRole("ADMIN")
                         .anyRequest().authenticated()
                 ).formLogin(form -> form.loginPage("/admin/login")
