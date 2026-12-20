@@ -1,0 +1,78 @@
+{
+  "run_id": "182846_recent-staff-permissions-gmail-and-headings_5afea118",
+  "feature": "Recent staff permissions Gmail and headings",
+  "base_url": "http://localhost:5173",
+  "started_at": "2026-12-20T18:28:46.350294+07:00",
+  "status": "BLOCKED",
+  "scope": [
+    "Staff Gmail moderation defaults",
+    "Staff redirect and restricted pages",
+    "Property and interaction assignment isolation",
+    "Role menus and controls",
+    "Staff and schedule headings"
+  ],
+  "accounts": [],
+  "cases": [
+    {
+      "id": "ENV",
+      "expected": "Local UI loads",
+      "evidence": [
+        "assets/environment.txt"
+      ],
+      "actual": "Local UI unavailable: browser navigation to http://localhost:5173 returned net::ERR_CONNECTION_REFUSED. No application functionality could be observed.",
+      "steps": [
+        "Open http://localhost:5173 in isolated context"
+      ],
+      "title": "Open local UI",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "STAFF",
+      "expected": "Staff lands on property management; only Tin dang and Lich su lien he menus",
+      "evidence": [],
+      "actual": "Local UI unavailable: browser navigation to http://localhost:5173 returned net::ERR_CONNECTION_REFUSED. No application functionality could be observed.",
+      "steps": [],
+      "title": "Staff redirect and restricted navigation",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "OWNERSHIP",
+      "expected": "Staff can operate only assigned properties/interactions",
+      "evidence": [],
+      "actual": "Local UI unavailable: browser navigation to http://localhost:5173 returned net::ERR_CONNECTION_REFUSED. No application functionality could be observed.",
+      "steps": [],
+      "title": "Assignment isolation",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "GMAIL",
+      "expected": "Valid Gmail defaults on unless saved config overrides",
+      "evidence": [],
+      "actual": "Local UI unavailable: browser navigation to http://localhost:5173 returned net::ERR_CONNECTION_REFUSED. No application functionality could be observed.",
+      "steps": [],
+      "title": "Gmail participation and notification defaults",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "HEADINGS",
+      "expected": "Headings match catalog layout",
+      "evidence": [],
+      "actual": "Local UI unavailable: browser navigation to http://localhost:5173 returned net::ERR_CONNECTION_REFUSED. No application functionality could be observed.",
+      "steps": [],
+      "title": "Staff and timetable headings",
+      "status": "BLOCKED"
+    }
+  ],
+  "bugs": [],
+  "test_data": [],
+  "limitations": [
+    "Local UI at authorized default origin unavailable; no alternate port selected and no server started.",
+    "No login, staff role, assignment isolation, Gmail defaults or headings verified.",
+    "Configured customer alias is admin; cannot establish ordinary customer authorization."
+  ],
+  "notes": [
+    "Isolated context qa_recent_5afea118 closed. No credentials read, no application data created or changed; cleanup not required.",
+    "Environment blocker, not a confirmed application defect."
+  ],
+  "finished_at": "2026-12-20T18:29:13.645646+07:00"
+}
