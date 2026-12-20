@@ -1,0 +1,1 @@
+﻿2026-12-20 18:29 ICT: Native Playwright MCP browser_navigate http://localhost:5173 returned net::ERR_CONNECTION_REFUSED. Browser error, not application result. No auth, no mutation.

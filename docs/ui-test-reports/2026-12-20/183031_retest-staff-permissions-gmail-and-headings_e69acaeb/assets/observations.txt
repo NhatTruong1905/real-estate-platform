@@ -1,0 +1,7 @@
+﻿2026-12-20 18:30-18:31 ICT, native Playwright MCP, isolated qa_retest_e69acaeb.
+Frontend :5173 homepage rendered.
+Frontend configured customer alias login returned home with account admin; account page accessible, logout returned guest homepage.
+Backend :8080/admin/staff redirected to :8080/admin/login, sign-in form visible.
+Backend :8080/admin/staff-schedule redirected to :8080/admin/login, sign-in form visible.
+No credentials submitted on :8080; configured allowedOrigins excludes that origin.
+No application fixture created or changed. No secrets recorded.
