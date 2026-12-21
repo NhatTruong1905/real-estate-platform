@@ -68,3 +68,101 @@ Hiện `ModerationService` yêu cầu analyzer ngay từ đầu, sau đó tra ti
 - `PropertyDTO.reviewVersion` hiện được lấy từ `indexVersion`; kiểm tra phiên bản khi staff duyệt hiện chỉ thực hiện nếu request có trường này. Đây chưa phải cơ chế bảo vệ đầy đủ cho moderation mới.
 - Giới hạn API hiện cho tiêu đề tối đa 255, mô tả chưa có annotation độ dài; policy yêu cầu 10–150 và 50–10.000 sau trim. Phân biệt validation tiếp nhận với lỗi nội dung moderation, chốt cách đếm Unicode nhất quán Java/Python/Client.
 - Ngưỡng giá 10.000 VND, sai số diện tích, điều khoản tự từ chối và ánh xạ `REJECTED` cũ còn chờ chốt theo policy; không biến các đề xuất thành mặc định đã duyệt.
+
+## 4. API phân tích hiện có trong FastAPI
+
+### 4.1. Request
+
+`POST /api/internal/moderation/analyze`
+
+Headers: `Content-Type: application/json`, `X-Moderation-Service-Token: <token nội bộ>`. Không dùng JWT của người đăng, không chuyển token này xuống Web/Mobile.
+
+| Trường | Kiểu và giới hạn schema hiện có |
+|---|---|
+| `task_id` | Chuỗi 1–100, chỉ chữ ASCII, số, `_`, `-` |
+| `listing_id`, `listing_version` | Integer > 0 |
+| `policy_version` | Literal `moderation-v1`, có mặc định |
+| `listing` | Snapshot bắt buộc; các model đều `extra="forbid"` |
+| `title`, `description`, `address` | String bắt buộc, max lần lượt 2.000 / 20.000 / 2.000; đây là giới hạn truyền tải, không thay ngưỡng nghiệp vụ |
+| `transaction_type` | `sale` hoặc `rent` |
+| `property_type` | String 1–100 |
+| `price_mode` | `fixed` hoặc `negotiable` |
+| `price` | Decimal hữu hạn hoặc null, mặc định null |
+| `price_basis` | `total`, `per_m2`, `per_month`, `per_year`, `other` hoặc null |
+| `currency` | `VND`, có mặc định |
+| `area_m2`, `area_type` | Decimal hữu hạn bắt buộc; loại `land`, `construction`, `usable` |
+| `image_count` | Integer 0–1.000; không phải giới hạn upload sản phẩm |
+| `attributes` | Object giá trị scalar/null, mặc định `{}` |
+| `legal_declaration` | String tối đa 5.000 hoặc null, mặc định null |
+
+Ví dụ snapshot mục tiêu sau khi Backend bổ sung đủ dữ liệu (không phải DTO hiện hành gửi trực tiếp):
+
+```json
+{
+  "task_id": "mod_123_v1_r1",
+  "listing_id": 123,
+  "listing_version": 1,
+  "policy_version": "moderation-v1",
+  "listing": {
+    "title": "Bán nhà diện tích đất 80 m²",
+    "description": "Bán nhà có diện tích đất 80 m², khu dân cư yên tĩnh, thuận tiện đi lại và xem nhà theo lịch hẹn.",
+    "transaction_type": "sale",
+    "property_type": "house",
+    "price_mode": "fixed",
+    "price": "3000000000.00",
+    "price_basis": "total",
+    "currency": "VND",
+    "area_m2": "80.00",
+    "area_type": "land",
+    "address": "Địa chỉ minh họa đã chuẩn hóa từ tin",
+    "image_count": 1,
+    "attributes": {"bedroom_count": 2},
+    "legal_declaration": null
+  }
+}
+```
+
+`house` chỉ minh họa, không xác nhận là mã danh mục đang có. DTO public chứa thông tin chủ tin không được chuyển nguyên vẹn cho AI.
+
+### 4.2. Response HTTP 200
+
+Ví dụ hợp lệ về cấu trúc cho tin không có phát hiện; chưa phải kết quả đo của mô hình:
+
+```json
+{
+  "task_id": "mod_123_v1_r1",
+  "listing_id": 123,
+  "listing_version": 1,
+  "policy_version": "moderation-v1",
+  "prompt_version": "moderation-prompt-v1-draft",
+  "model": "configured-model-id",
+  "issues": [],
+  "requires_human_review": false,
+  "review_reason": null,
+  "title_lookup": {"listing_id": 123, "listing_version": 1, "matches": []}
+}
+```
+
+- `issues`: tối đa 100; mỗi issue có `code` thuộc allowlist trong `schemas.py`, `severity` (`low`/`medium`/`high`), `message` 1–2.000, 1–20 evidence, `suggested_action` (`request_changes`/`human_review`). Danh mục và ý nghĩa mã lỗi xem mục 4 của policy.
+- Evidence có `source` (`listing`/`rule`/`title_lookup`), `field` 1–100, `quote` tối đa 20.000 hoặc null, `related_listing_id` số nguyên dương hoặc null.
+- `requires_human_review=true` phải có `review_reason` không trắng. Không có trường trạng thái cuối cùng hoặc quyền xuất bản trong response.
+- Analyzer chỉ trả `AnalysisResult`; service hiện chỉ chấp nhận evidence của analyzer là `source=listing`, quote có thật trong trường chuỗi đầu vào và không có related ID. Evidence số/quy tắc/tiêu đề trùng do code tạo, không để mô hình tự khai làm bằng chứng tool.
+- Service tự thêm nghi vấn trùng khi tool có matches. Backend vẫn phải tự kiểm tra ID/phiên bản/task/policy, schema và bằng chứng trước khi áp kết quả; HTTP 200 không tự động đồng nghĩa được xuất bản.
+- Chưa có trường `contract_version` riêng. Trước khi thay đổi phá tương thích, cần bổ sung phiên bản hợp đồng hoặc endpoint phiên bản hóa đồng bộ hai phía; không dùng `policy_version` thay cho mọi phiên bản kỹ thuật.
+
+### 4.3. Lỗi hiện hành và xử lý mục tiêu
+
+Lỗi chủ động của router dùng JSON `{"detail":{"code":"..."}}`, chưa phải Spring `ProblemDetail`.
+
+| HTTP / tình huống | Mã hiện có | Hướng xử lý phía Backend cần triển khai |
+|---|---|---|
+| 401 | `MODERATION_UNAUTHORIZED` | Kiểm tra cấu hình token, cảnh báo vận hành; không lặp vô hạn hoặc báo lỗi nội dung cho người đăng |
+| 503 | `MODERATION_NOT_CONFIGURED`, `MODERATION_DISABLED` | Không xuất bản, ghi nguyên nhân; chuyển staff theo chế độ vận hành |
+| 503 | `TITLE_LOOKUP_FAILED` | Retry có giới hạn; không coi là đã kiểm tra không trùng |
+| 503 | `AI_ANALYSIS_UNAVAILABLE` | Bao gồm thiếu analyzer hoặc bằng chứng analyzer không hợp lệ; ghi lỗi kỹ thuật |
+| 503 | `AI_ANALYSIS_FAILED` | Lỗi ngoài các trường hợp trên, ghi lỗi kỹ thuật |
+| 422 | FastAPI validation `detail` dạng danh sách | Lỗi contract/request; không coi là lỗi nội dung moderation, cần sửa mapping/schema |
+| Mất kết nối/timeout | Có thể không có HTTP body | Worker tự ghi lỗi transport, retry hữu hạn rồi staff |
+| 200 nhưng sai schema/ID/quote | Backend phát hiện | Không áp dụng; lưu lỗi phân tích và xử lý theo policy |
+
+Các mã hệ thống dự kiến trong policy như `AI_TIMEOUT`/`AI_INVALID_RESULT` cần được ánh xạ ở Backend; không giả định router đã trả các mã đó. Timeout toàn bộ lượt phân tích, ngân sách gọi mô hình và cấu hình retry Backend chưa được triển khai/chốt trong phạm vi code đã đọc.
