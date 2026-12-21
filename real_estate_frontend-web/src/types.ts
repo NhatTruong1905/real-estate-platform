@@ -21,6 +21,7 @@ export interface Property {
   direction?: string;
   legal?: string;
   wardId?: number;
+  districtId?: number;
   rejectionReason?: string;
   reviewedBy?: number | string;
   reviewedAt?: string | number;
