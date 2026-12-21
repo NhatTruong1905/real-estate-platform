@@ -166,3 +166,51 @@ Lỗi chủ động của router dùng JSON `{"detail":{"code":"..."}}`, chưa p
 | 200 nhưng sai schema/ID/quote | Backend phát hiện | Không áp dụng; lưu lỗi phân tích và xử lý theo policy |
 
 Các mã hệ thống dự kiến trong policy như `AI_TIMEOUT`/`AI_INVALID_RESULT` cần được ánh xạ ở Backend; không giả định router đã trả các mã đó. Timeout toàn bộ lượt phân tích, ngân sách gọi mô hình và cấu hình retry Backend chưa được triển khai/chốt trong phạm vi code đã đọc.
+
+## 5. Tool tra tiêu đề trùng: adapter có, endpoint Backend cần làm
+
+**Endpoint đề xuất:** `POST /api/internal/moderation/title-lookup`. URL thật được đặt bằng `MODERATION_TITLE_LOOKUP_URL`; hiện adapter không hardcode path này.
+
+Header: `X-Moderation-Service-Token`, giá trị lấy từ `MODERATION_BACKEND_TOKEN` phía AI. Đề xuất dùng token riêng cho từng chiều, không tái sử dụng token index `X-AI-Service-Token`.
+
+Request adapter hiện gửi:
+
+```json
+{"listing_id":123,"listing_version":1,"title":"Bán nhà diện tích đất 80 m²"}
+```
+
+Response adapter hiện nhận:
+
+```json
+{
+  "listing_id":123,
+  "listing_version":1,
+  "matches":[{"listing_id":456,"title":"Bán nhà diện tích đất 80 m²"}]
+}
+```
+
+Yêu cầu triển khai Backend:
+
+- Xác thực service ở endpoint/filter: security chain hiện chỉ yêu cầu đăng nhập cho `/api/secure/**`; tiền tố `/api/internal/**` tự nó không đủ bảo vệ.
+- Tìm task/snapshot đáng tin cậy theo tin và phiên bản; xác minh title đúng snapshot. Backend tự lấy chủ tin, không nhận `user_id` hoặc SQL từ mô hình.
+- So khớp bằng sau gộp khoảng trắng và `casefold` tương thích `normalize_title()` Python, giữ dấu tiếng Việt; không dùng LIKE/collation mặc định để kết luận trùng chính xác.
+- Loại chính tin hiện tại, chỉ cùng người đăng; phạm vi trạng thái cần chốt, đề xuất các tin chưa xóa. Trả tối đa 20 matches theo thứ tự ổn định.
+- Đề xuất 401 sai token, 404 không có nguồn, 409 phiên bản/title hết hiệu lực và 422 payload sai. Đây là yêu cầu cho endpoint mới, chưa phải hành vi đã có.
+- Adapter hiện gom HTTP lỗi/timeout/schema sai thành `TITLE_LOOKUP_FAILED`. Cần phân loại thêm nếu muốn worker bỏ tác vụ cũ ngay thay vì retry lỗi 409.
+- Schema hiện không nhận `count`, `status` trong match hoặc trường thừa. Nếu cần theo mô tả nghiệp vụ, mở rộng đồng bộ hai phía trước khi trả.
+
+Không dùng API nguồn index hiện có để thay tool này: nguồn index cố ý trả tombstone/không có nội dung cho tin chưa xuất bản; moderation cần snapshot tin đang chờ duyệt được phân quyền riêng.
+
+## 6. Cấu hình và giới hạn vận hành hiện tại
+
+| Biến môi trường AI | Hiện trạng |
+|---|---|
+| `MODERATION_ENABLED` | Mặc định `false` |
+| `MODERATION_GATEWAY_TOKEN` | Token để Backend gọi FastAPI; thiếu thì 503 |
+| `MODERATION_TITLE_LOOKUP_URL` | URL tuyệt đối của tool Backend, do vận hành cấu hình |
+| `MODERATION_BACKEND_TOKEN` | Token để AI gọi tool Backend |
+| `MODERATION_TOOL_TIMEOUT_SECONDS` | Mặc định 10, hợp lệ trong `(0, 60]` giây |
+
+Chỉ bật `MODERATION_ENABLED=true` chưa đủ: bootstrap vẫn tạo `ModerationService` không có analyzer. Cần viết adapter và wiring trước. App độc lập có thể được dùng qua `uvicorn src.moderation.app:app` từ thư mục `real-estate-ai`; tài liệu này không thực hiện khởi động server.
+
+Chưa có persistence/idempotency trong FastAPI moderation: gọi lại có thể phân tích lại. Backend phải sở hữu tác vụ, retry và áp dụng kết quả duy nhất. Timeout phía Backend không chứng minh tác vụ bên AI đã bị hủy; kết quả muộn không được ghi đè phiên bản mới/staff.
