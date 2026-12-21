@@ -214,3 +214,39 @@ Không dùng API nguồn index hiện có để thay tool này: nguồn index c�
 Chỉ bật `MODERATION_ENABLED=true` chưa đủ: bootstrap vẫn tạo `ModerationService` không có analyzer. Cần viết adapter và wiring trước. App độc lập có thể được dùng qua `uvicorn src.moderation.app:app` từ thư mục `real-estate-ai`; tài liệu này không thực hiện khởi động server.
 
 Chưa có persistence/idempotency trong FastAPI moderation: gọi lại có thể phân tích lại. Backend phải sở hữu tác vụ, retry và áp dụng kết quả duy nhất. Timeout phía Backend không chứng minh tác vụ bên AI đã bị hủy; kết quả muộn không được ghi đè phiên bản mới/staff.
+
+## 7. Tình huống kiểm chứng cần có khi triển khai
+
+| Tình huống | Kết quả mong đợi |
+|---|---|
+| Snapshot ví dụ hợp lệ, tool không trùng, AI không có lỗi | Response 200 không phát hiện; Backend chỉ xuất bản sau khi mọi kiểm tra bắt buộc đạt |
+| Mô tả ghi diện tích đất 100 m², tiêu đề ghi 80 m² | `AREA_CONFLICT`, evidence quote đúng hai trường; Backend yêu cầu sửa nếu rõ ràng, cùng loại diện tích |
+| Giá cấu trúc và mô tả khác nhau | Chỉ `PRICE_CONFLICT` khi cùng cơ sở/kỳ/phạm vi và vượt ngưỡng đã chốt; chưa đủ cơ sở thì staff |
+| Tool trả match 456 cùng chủ tin | Thêm `DUPLICATE_TITLE_SUSPECTED`, `requires_human_review=true`; không tự từ chối |
+| Analyzer quote không tồn tại | Hiện service trả 503 `AI_ANALYSIS_UNAVAILABLE`; Backend không xuất bản |
+| AI timeout/tool lỗi | Giữ chờ, retry hữu hạn; hết lượt HUMAN_REVIEW, không ghi lỗi nội dung cho người đăng |
+| Task v1 trả sau khi tin đã là v2 hoặc staff đã quyết định | Bỏ kết quả cũ, lưu dấu vết; không tạo mail/quyết định mới |
+| Worker dừng hoặc nhận lại cùng task | Phục hồi được; không trùng quyết định/Outbox |
+
+Đây là kế hoạch kiểm chứng, không phải kết quả test đã chạy.
+
+## 8. Bạn nên làm gì tiếp theo?
+
+Thứ tự đề xuất để tiếp tục từ code đã có:
+
+1. **Hoàn thiện dữ liệu và chốt contract:** xử lý các điểm chặn ở mục 3, xác minh mã giao dịch/danh mục thực tế, chốt ngưỡng còn mở. Cập nhật schema hiện có thay vì tạo contract cạnh tranh. Đầu ra: bảng mapping không còn trường bắt buộc phải đoán.
+2. **Làm nền Backend:** migration phiên bản nội dung/snapshot/tác vụ/lịch sử và ánh xạ trạng thái tương thích dữ liệu cũ. Có thể giữ tên `PENDING` hay đổi tên sau khi xác định tác động client. Đầu ra: lưu tin và task nhất quán, chưa tự gọi AI trong request người dùng.
+3. **Triển khai tool title lookup:** theo mục 5, có xác thực, đối chiếu snapshot và truy vấn cùng chủ tin. Đầu ra: `BackendTitleLookup` hiện có gọi được endpoint thật.
+4. **Nối mô hình vào `Analyzer`:** chọn provider/model, structured output theo `AnalysisResult`, timeout và wiring bootstrap. Có thể phát triển bằng snapshot mẫu song song với nền Backend; chưa cho tự xuất bản. Đầu ra: app độc lập phân tích được tin và trả bằng chứng hợp lệ.
+5. **Tích hợp worker và bộ quyết định:** gọi FastAPI, phân loại lỗi/retry, kiểm tra phiên bản, quyết định theo policy, ghi lịch sử/Outbox và đồng bộ nguồn tìm kiếm khi thay trạng thái. Đầu ra: luồng từ tiếp nhận đến kết quả có thể phục hồi, không xử lý trùng.
+6. **Nối HUMAN_REVIEW:** resolver người trực, đợt giao việc/claim, fallback và bàn giao tin tồn; hoàn thiện email kết quả riêng cho yêu cầu sửa/từ chối. Đầu ra: ca khó không bị mất và staff có thể xử lý đúng quyền.
+7. **Đánh giá trước bật tự động:** chuẩn bị 100–300 tin có nhãn và tập đánh giá riêng; đo từng nhóm lỗi, kiểm chứng các tình huống mục 7, chốt ngưỡng chất lượng và cơ chế tạm dừng. Phạm vi tự duyệt vẫn theo policy đã chốt cho tin bán/cho thuê đạt kiểm tra.
+
+**Việc nên giao ngay ở lượt triển khai tiếp theo:** “Hoàn thiện mapping và schema moderation từ contract v1, đề xuất migration cho giá thỏa thuận/cơ sở giá/loại diện tích và phiên bản nội dung; đánh dấu rõ quyết định nghiệp vụ còn cần chốt trước khi sửa API client.”
+
+## 9. Kiểm chứng và tác động của lần cập nhật này
+
+- Đã đọc mã nguồn và đối chiếu thủ công schema/router/service với tài liệu nghiệp vụ; rà đường dẫn liên kết và `git diff --check` khi cập nhật.
+- Chỉ bổ sung tài liệu; chưa thay đổi ứng dụng, API public, database hoặc cấu hình môi trường. Không chạy build, test, gọi mô hình hay QA trình duyệt trong lượt tài liệu này.
+- Chưa xác minh danh mục trong database, hành vi runtime, chất lượng mô hình hoặc gửi email thật. Các phát biểu “đã có” ở trên chỉ xác nhận cấu trúc mã nguồn.
+- Chưa phát sinh thay đổi client cần bàn giao Mobile. Khi triển khai trạng thái/validation/API tác động client, bắt buộc cập nhật [bàn giao Web → Mobile](../handoffs/WEB_TO_MOBILE_HANDOFF.md) theo rules; không sửa Flutter trong giai đoạn này.
