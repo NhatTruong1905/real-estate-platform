@@ -244,6 +244,8 @@ public class PropertyServiceImpl implements PropertyService {
             entity.setStatus(StatusProperty.PENDING.getStatus());
         }
         Integer wardId = request.getWardId();
+        if (request.getDistrictId() != null && wardId == null)
+            throw PropertyProblem.invalid("wardId", "Vui lòng chọn phường/xã thuộc quận/huyện đã chọn.");
         String rawAddress = request.getAddressDetail() != null && !request.getAddressDetail().isBlank() ? request.getAddressDetail() : request.getAddress();
         if (wardId == null && rawAddress != null && !rawAddress.isBlank()) {
             try {
@@ -262,7 +264,11 @@ public class PropertyServiceImpl implements PropertyService {
         }
         if (wardId == null)
             throw PropertyProblem.invalid("wardId", "Không xác định được phường/xã từ địa chỉ. Vui lòng chọn phường/xã.");
-        entity.setWard(wardRepository.findById(wardId).orElseThrow(() -> PropertyProblem.invalid("wardId", "Phường/xã không còn tồn tại. Vui lòng chọn lại.")));
+        WardEntity selectedWard = wardRepository.findById(wardId).orElseThrow(() -> PropertyProblem.invalid("wardId", "Phường/xã không còn tồn tại. Vui lòng chọn lại."));
+        if (request.getDistrictId() != null && (selectedWard.getDistrict() == null
+                || !request.getDistrictId().equals(selectedWard.getDistrict().getId())))
+            throw PropertyProblem.invalid("wardId", "Phường/xã không thuộc quận/huyện đã chọn. Vui lòng chọn lại.");
+        entity.setWard(selectedWard);
         if (request.getTypeId() == null) throw PropertyProblem.invalid("typeId", "Vui lòng chọn loại hình giao dịch.");
         entity.setType(types.findById(request.getTypeId()).orElseThrow(() -> PropertyProblem.invalid("typeId", "Loại hình giao dịch không còn tồn tại. Vui lòng chọn lại.")));
         if (request.getCategoryId() == null)
