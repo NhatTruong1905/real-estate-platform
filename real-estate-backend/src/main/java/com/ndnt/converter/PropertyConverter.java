@@ -15,6 +15,9 @@ public class PropertyConverter {
 
     public PropertyDTO toPropertyDTO(PropertyEntity propertyEntity) {
         PropertyDTO dto = modelMapper.map(propertyEntity, PropertyDTO.class);
+        if (propertyEntity.getWard() != null && propertyEntity.getWard().getDistrict() != null) {
+            dto.setDistrictId(propertyEntity.getWard().getDistrict().getId());
+        }
 
         dto.setImages(new ArrayList<>());
 

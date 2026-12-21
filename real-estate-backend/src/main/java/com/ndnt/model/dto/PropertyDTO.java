@@ -44,6 +44,8 @@ public class PropertyDTO extends BaseDTO {
     private String city;
     @Positive(message = "Lựa chọn phường/xã không hợp lệ. Vui lòng chọn lại.")
     private Integer wardId;
+    @Positive(message = "Lựa chọn quận/huyện không hợp lệ. Vui lòng chọn lại.")
+    private Integer districtId;
     private String addressDetail;
     @NotNull(message = "Vui lòng nhập giá bất động sản.")
     @Positive(message = "Giá bất động sản phải lớn hơn 0.")

@@ -40,13 +40,13 @@ public class SellerPropertyApiController {
     }
 
     @GetMapping("/property-options")
-    public ResponseEntity<?> options() {
+    public ResponseEntity<?> options(@RequestParam(defaultValue = "true") boolean includeWards) {
         ResponseDTO response = new ResponseDTO();
         response.setMessage("Success");
         response.setData(Map.of(
                 "types", propertyTypes.getPropertyTypes().stream().map(t -> new Option(t.getId(), t.getName())).toList(),
                 "categories", propertyCategories.getPropertyCategories().stream().map(c -> new Option(c.getId(), c.getName())).toList(),
-                "wards", wards.getWards().stream().map(w -> new WardOption(w.getId(), w.getName(), w.getDistrictName())).toList()));
+                "wards", includeWards ? wards.getWards().stream().map(w -> new WardOption(w.getId(), w.getName(), w.getDistrictName())).toList() : java.util.List.of()));
         return ResponseEntity.ok(response);
     }
 

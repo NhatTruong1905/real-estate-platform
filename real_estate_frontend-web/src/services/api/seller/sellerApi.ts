@@ -13,6 +13,7 @@ export interface PropertyOptions {
   types: PropertyOption[];
   categories: PropertyOption[];
   wards: PropertyOption[];
+  districts?: PropertyOption[];
 }
 
 export const sellerApi = {
@@ -36,7 +37,7 @@ export const sellerApi = {
   },
   async options(): Promise<PropertyOptions> {
     const response = await request<ApiEnvelope<PropertyOptions>>(
-      "/secure/property-options",
+      "/secure/property-options?includeWards=false",
     );
     if (!response.data) throw new Error("Không tải được danh mục.");
     return response.data;

@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.Optional;
 
 public interface WardRepository extends JpaRepository<WardEntity, Integer> {
+    java.util.List<WardEntity> findByDistrictIdOrderByNameAscIdAsc(Integer districtId);
     boolean existsByCode(String code);
 
     @Query("SELECT w FROM WardEntity w WHERE LOWER(w.name) LIKE LOWER(CONCAT('%', :wardName, '%'))")

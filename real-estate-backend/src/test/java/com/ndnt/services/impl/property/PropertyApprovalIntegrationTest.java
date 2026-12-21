@@ -98,6 +98,47 @@ class PropertyApprovalIntegrationTest {
         reset(parser,mailer);
     }
     @AfterEach void clear() { SecurityContextHolder.clearContext(); }
+
+    @Test void locationCatalogFiltersWardsAndHandlesInvalidDistricts() throws Exception {
+        Integer districtId = tx.execute(s -> wards.findById(wardId).orElseThrow().getDistrict().getId());
+        String token = bearer(owner);
+        mvc.perform(get("/api/secure/locations/districts"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/secure/locations/districts").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data[*].id", org.hamcrest.Matchers.hasItem(districtId)));
+        mvc.perform(get("/api/secure/locations/districts/" + districtId + "/wards").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].id").value(wardId));
+        DistrictEntity empty = new DistrictEntity();
+        empty.setName("Quận chưa có phường"); empty.setCode(UUID.randomUUID().toString());
+        Integer emptyId = districts.save(empty).getId();
+        mvc.perform(get("/api/secure/locations/districts/" + emptyId + "/wards").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").isEmpty());
+        for (String invalid : List.of("0", "-1", "abc")) {
+            mvc.perform(get("/api/secure/locations/districts/" + invalid + "/wards").header("Authorization", token))
+                    .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("INVALID_DISTRICT"));
+        }
+        mvc.perform(get("/api/secure/locations/districts/2147483647/wards").header("Authorization", token))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("DISTRICT_NOT_FOUND"));
+        mvc.perform(get("/api/secure/property-options").param("includeWards", "false").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.wards").isEmpty());
+        mvc.perform(get("/api/secure/property-options").header("Authorization", token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.wards[*].id", org.hamcrest.Matchers.hasItem(wardId)));
+    }
+
+    @Test void propertyValidatesDistrictWardPairAndReturnsDistrictForEditing() {
+        auth(owner);
+        Integer districtId = tx.execute(s -> wards.findById(wardId).orElseThrow().getDistrict().getId());
+        PropertyDTO request = form(); request.setDistrictId(districtId);
+        PropertyDTO saved = service.saveOwnedProperty(request);
+        assertEquals(districtId, saved.getDistrictId());
+        assertEquals(districtId, service.findOwnedById(saved.getId()).getDistrictId());
+        PropertyDTO mismatch = form(); mismatch.setDistrictId(Integer.MAX_VALUE);
+        assertEquals("wardId", assertThrows(PropertyProblem.class, () -> service.saveOwnedProperty(mismatch)).getFields().keySet().iterator().next());
+        PropertyDTO missing = form(); missing.setDistrictId(districtId); missing.setWardId(null);
+        assertThrows(PropertyProblem.class, () -> service.saveOwnedProperty(missing));
+        verifyNoInteractions(parser);
+    }
     RoleEntity role(String code, String suffix) {
 
         return roles.findAll().stream().filter(r -> r.getCode().equals("ROLE_"+code)).findFirst().orElseGet(() -> {

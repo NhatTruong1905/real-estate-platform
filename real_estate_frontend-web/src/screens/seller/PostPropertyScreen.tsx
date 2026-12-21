@@ -13,6 +13,7 @@ import type { Property } from "../../types";
 import { resizePropertyImage } from "../../utils/propertyImage";
 import { LoadingButton } from "../../components/ui/LoadingButton";
 import { validatePropertyFormData } from "../../utils/propertyValidation";
+import { useLocationOptions } from "../../hooks/useLocationOptions";
 
 const steps = ["Thông tin", "Hình ảnh", "Kiểm tra"];
 function PhotoImage({ file, alt }: { file: File; alt: string }) {
@@ -56,7 +57,7 @@ export function EditRejectedProperty() {
 
 function initialFields(property?: Property): Record<string, string> {
   if (!property) return {};
-  const names = ["title", "price", "area", "typeId", "categoryId", "address", "city", "wardId", "legal",
+  const names = ["title", "price", "area", "typeId", "categoryId", "address", "city", "districtId", "wardId", "legal",
     "bedroomCount", "bathroomCount", "floorCount", "direction", "description"] as const;
   return Object.fromEntries(names.map((name) => [name, String(property[name] ?? "")]));
 }
@@ -103,7 +104,11 @@ export function PostProperty({ revision }: { revision?: Property } = {}) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<Property>();
-  const [options, setOptions] = useState<PropertyOptions>();
+  const [catalogs, setOptions] = useState<PropertyOptions>();
+  const locations = useLocationOptions(values.districtId || "");
+  const options = catalogs ? { ...catalogs, districts: locations.districts.items, wards: locations.wards.items } : undefined;
+  const locationBusy = locations.districts.loading || locations.wards.loading;
+  const locationError = locations.districts.error || locations.wards.error;
   const [optionsError, setOptionsError] = useState("");
   const [optionsLoading, setOptionsLoading] = useState(true);
   function loadOptions() {
@@ -138,6 +143,10 @@ export function PostProperty({ revision }: { revision?: Property } = {}) {
     event.preventDefault();
     if (submitting.current) return;
     if (!options || optionsLoading || optionsError) return;
+    if (locationBusy || locationError) {
+      setError("Vui lòng tải xong danh mục quận/huyện và phường/xã trước khi tiếp tục.");
+      return;
+    }
     const data = new FormData(event.currentTarget);
     validated.current = true;
     const invalidNumbers = new Set(Array.from(event.currentTarget.elements)
@@ -282,12 +291,15 @@ export function PostProperty({ revision }: { revision?: Property } = {}) {
     label: string,
     items: PropertyOption[] = [],
     optional = false,
+    disabled = false,
+    placeholder?: string,
   ) {
     return (
       <label>
         <span id={`${name}-label`}>{label}{!optional && " *"}</span>
         <select
           name={name}
+          disabled={disabled}
           aria-labelledby={`${name}-label`}
           required={!optional}
           value={values[name] || ""}
@@ -295,7 +307,7 @@ export function PostProperty({ revision }: { revision?: Property } = {}) {
           aria-describedby={`${name}-error`}
         >
           <option value="">
-            {optional ? "Xác định từ địa chỉ" : "Chọn " + label.toLowerCase()}
+            {placeholder || (optional ? "Xác định từ địa chỉ" : "Chọn " + label.toLowerCase())}
           </option>
           {items.map((item) => (
             <option key={item.id} value={item.id}>
@@ -360,7 +372,13 @@ export function PostProperty({ revision }: { revision?: Property } = {}) {
           const target = event.target;
           if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement) {
             if (target.type === "file") return;
-            setValues((current) => ({ ...current, [target.name]: target.value }));
+            setValues((current) => ({ ...current, [target.name]: target.value,
+              ...(target.name === "districtId" ? { wardId: "" } : {}) }));
+            if (target.name === "districtId") {
+              setFields((current) => { const next = { ...current }; delete next.districtId; delete next.wardId; return next; });
+              setError("");
+              return;
+            }
             if ((validated.current || fields[target.name]) && options && formRef.current) {
               const invalidNumbers = new Set(Array.from(formRef.current.elements)
                 .filter((input): input is HTMLInputElement => input instanceof HTMLInputElement && input.validity.badInput)
@@ -394,8 +412,20 @@ export function PostProperty({ revision }: { revision?: Property } = {}) {
                   <h3 id="post-location">Vị trí &amp; pháp lý</h3>
                   {field("address", "Địa chỉ đầy đủ", "text", true, "Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành")}
                   {revision && field("city", "Tỉnh/thành phố", "text", false, "Ví dụ: Hồ Chí Minh")}
-                  {select("wardId", "Phường/xã", options?.wards, true)}
-                  <p className="post-help">Nếu chưa chọn phường/xã, hệ thống sẽ xác định từ địa chỉ. Chọn cụ thể khi địa chỉ chưa xác định được.</p>
+                  <div className="post-grid">
+                    {select("districtId", "Quận/huyện", locations.districts.items, false,
+                      locations.districts.loading || !!locations.districts.error,
+                      locations.districts.loading ? "Đang tải quận/huyện…" : undefined)}
+                    {select("wardId", "Phường/xã", locations.wards.items, false,
+                      !values.districtId || locations.wards.loading || !!locations.wards.error,
+                      !values.districtId ? "Chọn quận/huyện trước" : locations.wards.loading ? "Đang tải phường/xã…" : undefined)}
+                  </div>
+                  {locationBusy && <p className="post-help" role="status">Đang tải danh mục địa chỉ…</p>}
+                  {locations.districts.error && <p role="alert">{locations.districts.error} <button type="button" className="text-link" onClick={locations.districts.retry}>Tải lại quận/huyện</button></p>}
+                  {locations.wards.error && <p role="alert">{locations.wards.error} <button type="button" className="text-link" onClick={locations.wards.retry}>Tải lại phường/xã</button></p>}
+                  {!locations.districts.loading && !locations.districts.error && !locations.districts.items.length && <p role="status">Chưa có quận/huyện trong danh mục. Vui lòng liên hệ quản trị viên.</p>}
+                  {values.districtId && !locations.wards.loading && !locations.wards.error && !locations.wards.items.length && <p role="status">Quận/huyện này chưa có phường/xã. Vui lòng chọn lại hoặc liên hệ quản trị viên.</p>}
+                  <p className="post-help">Chọn quận/huyện trước, sau đó chọn phường/xã thuộc khu vực đó. Danh mục sử dụng dữ liệu địa bàn hiện có của hệ thống.</p>
                   {field("legal", "Thông tin pháp lý", "text", true, "Ví dụ: Sổ hồng riêng, hợp đồng mua bán…")}
                 </section>
                 <details className="post-group post-optional" open={detailsOpen || Boolean(fields.floorCount || fields.bedroomCount || fields.bathroomCount || fields.direction || fields.description)} onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
@@ -438,7 +468,7 @@ export function PostProperty({ revision }: { revision?: Property } = {}) {
                 <p className="post-review-address"><MapPin size={18} />{values.address}</p>
                 <dl className="post-review-facts">{[
                   ["Giao dịch", optionName("typeId", options?.types)], ["Phân khúc", optionName("categoryId", options?.categories)],
-                  ["Diện tích", `${values.area || "—"} m²`], ["Phường/xã", values.wardId ? optionName("wardId", options?.wards) : "Xác định từ địa chỉ"],
+                  ["Diện tích", `${values.area || "—"} m²`], ["Quận/huyện", optionName("districtId", locations.districts.items)], ["Phường/xã", optionName("wardId", locations.wards.items)],
                   ...(revision ? [["Tỉnh/thành phố", values.city]] : []),
                   ["Pháp lý", values.legal], ["Phòng ngủ", values.bedroomCount], ["Phòng tắm", values.bathroomCount], ["Số tầng", values.floorCount], ["Hướng nhà", values.direction],
                 ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "Chưa cung cấp"}</dd></div>)}</dl>

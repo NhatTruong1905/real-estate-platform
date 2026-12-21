@@ -5,7 +5,8 @@ export function validatePropertyFormData(data: FormData, options: PropertyOption
   const selections = [
     ["typeId", "loại hình giao dịch", options.types, false],
     ["categoryId", "phân khúc bất động sản", options.categories, false],
-    ["wardId", "phường/xã", options.wards, true],
+    ...(options.districts ? [["districtId", "quận/huyện", options.districts, false] as const] : []),
+    ["wardId", "phường/xã", options.wards, !options.districts],
   ] as const;
   for (const [name, label, items, optional] of selections) {
     const value = String(data.get(name) || "").trim();
