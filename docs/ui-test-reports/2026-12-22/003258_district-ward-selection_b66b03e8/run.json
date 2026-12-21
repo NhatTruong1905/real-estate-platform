@@ -1,0 +1,137 @@
+{
+  "run_id": "003258_district-ward-selection_b66b03e8",
+  "feature": "district-ward-selection",
+  "base_url": "http://localhost:5173",
+  "started_at": "2026-12-22T00:32:58.332002+07:00",
+  "status": "BLOCKED",
+  "scope": [
+    "UI district-ward cascade on /seller/post; seller; desktop/mobile; no server mutation"
+  ],
+  "accounts": [
+    "seller"
+  ],
+  "cases": [
+    {
+      "id": "LOC-01",
+      "title": "Initial district and disabled ward",
+      "steps": [
+        "Open /seller/post after seller login."
+      ],
+      "expected": "Initial district and disabled ward works through UI without mismatched location.",
+      "actual": "District options are available; ward is disabled until a district is selected.",
+      "status": "PASS",
+      "evidence": []
+    },
+    {
+      "id": "LOC-02",
+      "title": "Load wards by district",
+      "steps": [
+        "Select District 1 and observe ward options and UI network."
+      ],
+      "expected": "Load wards by district works through UI without mismatched location.",
+      "actual": "Ten District 1 wards are listed, including Ben Nghe and Ben Thanh. GET districts/1/wards returned 200.",
+      "status": "PASS",
+      "evidence": []
+    },
+    {
+      "id": "LOC-03",
+      "title": "Reset ward after district changes",
+      "steps": [
+        "Select Ben Nghe, then switch to District 7."
+      ],
+      "expected": "Reset ward after district changes works through UI without mismatched location.",
+      "actual": "Ward selection resets immediately; ward is disabled during loading. Ten District 7 wards replace the old list; Ben Nghe is absent.",
+      "status": "PASS",
+      "evidence": []
+    },
+    {
+      "id": "LOC-04",
+      "title": "Rapid district changes",
+      "steps": [
+        "Switch consecutively from District 1 to District 7."
+      ],
+      "expected": "Rapid district changes works through UI without mismatched location.",
+      "actual": "The final list contains District 7 wards including Binh Thuan and Tan Phong; no District 1 overwrite was observed. Controlled out-of-order responses were not tested.",
+      "status": "PASS",
+      "evidence": []
+    },
+    {
+      "id": "LOC-05",
+      "title": "Required validation",
+      "steps": [
+        "Click Continue with ward missing; later clear district and click Continue again."
+      ],
+      "expected": "Required validation works through UI without mismatched location.",
+      "actual": "The form remains on step 1 and shows required messages for ward and district. District receives focus when both are missing.",
+      "status": "PASS",
+      "evidence": [
+        "assets/required-location.png"
+      ]
+    },
+    {
+      "id": "LOC-06",
+      "title": "Preserve choices across steps",
+      "steps": [
+        "Fill unsaved draft QA_WEB_b66b03e8, select District 7 / Tan Phong, advance to Images and Review, then return to Information."
+      ],
+      "expected": "Preserve choices across steps works through UI without mismatched location.",
+      "actual": "Review displays District 7 and Tan Phong. Both selections remain after returning. The final Send listing button was not clicked.",
+      "status": "PASS",
+      "evidence": [
+        "assets/review-location.png"
+      ]
+    },
+    {
+      "id": "LOC-07",
+      "title": "Responsive 390x844",
+      "steps": [
+        "Resize to 1440x900, then 390x844, and inspect the location section."
+      ],
+      "expected": "Responsive 390x844 works through UI without mismatched location.",
+      "actual": "On mobile the two selects stack vertically within x=16..374 of the 390px viewport. Labels and controls are not clipped. Screenshots were visually inspected.",
+      "status": "PASS",
+      "evidence": [
+        "assets/location-desktop.png",
+        "assets/location-mobile.png"
+      ]
+    },
+    {
+      "id": "LOC-08",
+      "title": "Save and edit prefilled location",
+      "steps": [
+        "Do not create a listing or edit an existing real listing."
+      ],
+      "expected": "Save and edit prefilled location works through UI without mismatched location.",
+      "actual": "BLOCKED: submitting a listing generates notification/email side effects. No rejected listing created by this run exists for safe edit/prefill verification.",
+      "status": "BLOCKED",
+      "evidence": []
+    }
+  ],
+  "bugs": [],
+  "test_data": [
+    {
+      "marker": "QA_WEB_b66b03e8",
+      "created_by_run": true,
+      "actions": [
+        "Fill a browser-only draft and advance to Review without submitting.",
+        "Navigate to the home page to discard the draft."
+      ],
+      "cleanup_status": "NOT_CREATED",
+      "verification": "Final Send listing button was never clicked; filtered network contained no listing creation request. Navigation discarded the browser-only draft."
+    }
+  ],
+  "limitations": [
+    "Save and edit/prefill were not tested: listing submission can generate emails/notifications without a UI cleanup path.",
+    "No network mocking was used. Timeout, retry, empty catalog, and controlled out-of-order responses remain unverified.",
+    "No ordinary customer-role authorization test was performed. The configured customer alias is an admin and was not used."
+  ],
+  "notes": [
+    "Console on /seller/post showed two React errors: value prop without onChange handler. Selection interactions still worked. Source code was not inspected; this is a low-severity technical observation, not a verified read-only form failure.",
+    "Clerk development-key warning did not block the tested flow.",
+    "UI network: property-options?includeWards=false 200; districts 200; districts/1/wards and districts/9/wards 200. One initial district request was aborted, followed by a successful request and visible UI options.",
+    "Two agent interaction errors occurred: stale element reference and a non-unique submit selector. Fresh snapshots and scoped selectors resolved them. These were not application defects.",
+    "No server records, email, messages, or real data changes were created. Browser-only draft was discarded. Seller was logged out and the run's isolated browser tab was closed.",
+    "Report text corrected after QA because shell encoding had replaced Vietnamese characters with question marks. Observations were rewritten in English without rerunning QA. Original start/end timestamps, counts, statuses, and screenshot evidence are preserved."
+  ],
+  "finished_at": "2026-12-22T00:35:25.612490+07:00"
+}
