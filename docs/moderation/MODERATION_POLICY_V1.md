@@ -7,6 +7,7 @@
 - Phiên bản chính sách dự kiến: `moderation-v1`.
 - Người phê duyệt: **[CẦN CHỐT]**.
 - Tài liệu nền: [RESEARCH_AI_MODERATION.md](../researchs/RESEARCH_AI_MODERATION.md).
+- Đối chiếu code và kế hoạch triển khai (21/12/2026): [Hợp đồng tích hợp AI moderation v1](MODERATION_INTEGRATION_CONTRACT_V1.md). Bản nháp kỹ thuật, chưa thay đổi các quyết định nghiệp vụ còn mở trong tài liệu này.
 
 ## 1. Mục tiêu và phạm vi
 
