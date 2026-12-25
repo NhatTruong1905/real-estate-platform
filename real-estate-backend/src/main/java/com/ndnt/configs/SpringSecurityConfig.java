@@ -44,7 +44,8 @@ public class SpringSecurityConfig {
                         .requestMatchers(matcher.matcher("/admin/error")).permitAll()
                         .requestMatchers(HttpMethod.GET, "/admin", "/admin/",
                                 "/admin/properties-list", "/admin/properties-edit-{id}",
-                                "/admin/interactions-list", "/admin/interactions-edit-{id}")
+                                "/admin/interactions-list", "/admin/interactions-edit-{id}",
+                                "/admin/staff-schedule")
                         .hasAnyRole("STAFF", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/admin/api/properties", "/admin/api/interactions")
                         .hasAnyRole("STAFF", "ADMIN")

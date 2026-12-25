@@ -1,24 +1,30 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+﻿<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout/base :: head}"></head>
 <body th:replace="~{layout/base :: main('staff', ~{::#staff-content})}">
-<div id="staff-content">
-    <div class="d-flex justify-content-between align-items-end flex-wrap gap-3 mb-4">
-        <div>
-            <p class="text-uppercase text-muted fw-bold mb-1" style="font-size: 0.75rem; letter-spacing: 1px;">Đội ngũ kiểm duyệt</p>
-            <h3 class="fw-bold mb-0 text-dark">Nhân viên &amp; phân ca</h3>
-        </div>
-        <a th:href="@{/admin/staff-schedule(week=${selectedWeek})}" class="btn btn-outline-primary">Thời khóa biểu</a>
-    </div>
+<div id="staff-content" class="staff-workspace">
+    <header class="staff-page-heading">
+        <div><h1>Nhân viên &amp; phân ca</h1><p>Quản lý thông tin nhận việc và sắp xếp ca trực cho đội ngũ.</p></div>
+        <a th:href="@{/admin/staff-schedule(week=${selectedWeek})}" class="btn btn-primary"><i class="bi bi-calendar-week" aria-hidden="true"></i> Xem lịch trực</a>
+    </header>
+    <nav class="staff-tabs" aria-label="Quản lý đội ngũ"><a class="active" aria-current="page" th:href="@{/admin/staff(week=${selectedWeek})}">Nhân viên</a><a th:href="@{/admin/staff-schedule(week=${selectedWeek})}">Lịch trực tuần</a></nav>
     <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
-    <form th:action="@{/admin/staff}" method="get" class="card card-body mb-4">
-        <div class="row g-3 align-items-end"><div class="col-md-4"><label for="q" class="form-label">Tìm nhân viên</label><input id="q" name="q" class="form-control" th:value="${q}" placeholder="Tên, tài khoản hoặc Gmail"></div>
-            <div class="col-md-3"><label for="week" class="form-label">Ngày trong tuần cần xem</label><input type="date" id="week" name="week" th:value="${selectedWeek}" class="form-control" required></div>
-            <div class="col-md-3"><label for="enabled" class="form-label">Nhận kiểm duyệt</label><select id="enabled" name="enabled" class="form-select"><option value="">Tất cả</option><option value="true" th:selected="${enabled == true}">Đang bật</option><option value="false" th:selected="${enabled == false}">Đang tắt</option></select></div>
-            <div class="col-md-2"><button class="btn btn-primary">Tìm kiếm</button></div></div>
+    <form th:action="@{/admin/staff}" method="get" class="staff-panel staff-filters">
+        <div class="staff-search"><label for="q" class="form-label">Tìm nhân viên</label><input type="search" id="q" name="q" class="form-control" th:value="${q}" placeholder="Tên, tài khoản hoặc Gmail"></div>
+        <div><label for="week" class="form-label">Tuần chứa ngày</label><input type="date" id="week" name="week" th:value="${selectedWeek}" class="form-control" required></div>
+        <div><label for="enabled" class="form-label">Nhận kiểm duyệt</label><select id="enabled" name="enabled" class="form-select"><option value="">Tất cả trạng thái</option><option value="true" th:selected="${enabled == true}">Đang bật</option><option value="false" th:selected="${enabled == false}">Đang tắt</option></select></div>
+        <div class="staff-actions"><button class="btn btn-primary">Áp dụng</button><a th:href="@{/admin/staff(week=${selectedWeek})}" class="btn btn-light">Đặt lại</a></div>
     </form>
-    <div class="card card-body"><div class="table-responsive"><table class="table align-middle"><thead><tr><th>Nhân viên</th><th>Gmail nhận việc</th><th>Tài khoản</th><th>Nhận kiểm duyệt</th><th>Số ca/tuần</th><th></th></tr></thead>
-        <tbody><tr th:each="p : ${staff}"><td><a th:href="@{/admin/staff/{id}(id=${p.id},week=${selectedWeek})}" th:text="${p.name}"></a><div class="small text-muted" th:text="${p.username}"></div></td>
-            <td th:text="${p.email.isEmpty() ? 'Chưa cấu hình' : p.email}"></td><td th:text="${p.active ? 'Hoạt động' : 'Bị khóa'}"></td><td th:text="${p.enabled ? 'Đang bật' : 'Đang tắt'}"></td><td th:text="${p.shifts}"></td><td><a th:href="@{/admin/staff/{id}(id=${p.id},week=${selectedWeek})}" class="btn btn-sm btn-outline-primary">Phân công</a></td></tr>
-        <tr th:if="${staff.isEmpty()}"><td colspan="6" class="text-center text-muted py-4">Chưa có nhân viên phù hợp.</td></tr></tbody></table></div>
-        <p class="text-muted small mb-0">Danh sách sử dụng tài khoản có vai trò nhân viên. <a th:href="@{/admin/users-list}">Quản lý tài khoản</a></p></div>
+    <section class="staff-panel staff-directory" aria-labelledby="directory-title">
+        <div class="staff-section-heading"><div><h2 id="directory-title">Danh sách nhân viên <span class="staff-count" th:text="${staff.size()}"></span></h2><p th:text="${'Tuần ' + #temporals.format(selectedWeek, 'dd/MM') + ' – ' + #temporals.format(selectedWeek.plusDays(6), 'dd/MM/yyyy')}"></p></div><span class="staff-muted" th:text="${readyCount + ' nhân viên đủ điều kiện phân ca trong kết quả'}"></span></div>
+        <div class="table-responsive"><table class="table staff-table align-middle"><caption class="visually-hidden">Nhân viên, điều kiện nhận việc và số ca được phân công trong tuần đã chọn</caption><thead><tr><th scope="col">Nhân viên</th><th scope="col">Gmail nhận thông báo</th><th scope="col">Điều kiện phân ca</th><th scope="col">Ca trong tuần</th><th scope="col"><span class="visually-hidden">Thao tác</span></th></tr></thead>
+            <tbody><tr th:each="p : ${staff}">
+                <td><div class="staff-identity"><span class="staff-avatar" aria-hidden="true" th:text="${#strings.substring(p.name,0,1)}"></span><div><a class="staff-name" th:href="@{/admin/staff/{id}(id=${p.id},week=${selectedWeek})}" th:text="${p.name}"></a><span class="staff-muted d-block" th:text="${'@' + p.username}"></span></div></div></td>
+                <td class="staff-email"><span th:text="${p.email.isEmpty() ? 'Chưa cấu hình Gmail' : p.email}"></span><small class="d-block staff-muted" th:if="${p.version == -1 and !p.email.isEmpty()}">Dùng Gmail tài khoản</small></td>
+                <td><span class="staff-status" th:classappend="${!p.active ? 'is-danger' : (p.enabled ? 'is-success' : 'is-muted')}" th:text="${!p.active ? 'Tài khoản bị khóa' : (p.enabled ? 'Sẵn sàng nhận việc' : 'Đã tắt nhận việc')}"></span></td>
+                <td><strong class="staff-numeric" th:text="${p.shifts}"></strong><span class="staff-muted"> ca</span></td>
+                <td class="text-end"><a th:href="@{/admin/staff/{id}(id=${p.id},week=${selectedWeek})}" class="btn btn-sm btn-outline-primary text-nowrap">Chi tiết &amp; phân ca <i class="bi bi-arrow-right" aria-hidden="true"></i></a></td>
+            </tr><tr th:if="${staff.isEmpty()}"><td colspan="5"><div class="staff-empty"><i class="bi bi-people" aria-hidden="true"></i><h3>Không tìm thấy nhân viên</h3><p>Thử đổi từ khóa hoặc đặt lại bộ lọc để xem đội ngũ.</p><a th:href="@{/admin/staff(week=${selectedWeek})}" class="btn btn-outline-primary">Đặt lại bộ lọc</a></div></td></tr></tbody></table></div>
+        <footer class="staff-panel-footer"><span>Số ca là lịch được phân công, không phải dữ liệu chấm công.</span><a th:href="@{/admin/users-list}">Quản lý tài khoản nhân viên <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></footer>
+    </section>
 </div></body></html>

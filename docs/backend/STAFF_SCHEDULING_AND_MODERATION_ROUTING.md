@@ -199,6 +199,13 @@ Các điểm này không thay đổi yêu cầu cốt lõi: quản lý ca theo t
 
 ## 13. Hiện trạng triển khai, cập nhật ngày 18/12/2026
 
+### Giao diện ADMIN / STAFF cập nhật 25/12/2026
+
+- ADMIN dùng danh sách nhân viên → hồ sơ/phân ca → xem trước tác động → xác nhận. Giao diện phân biệt tài khoản bị khóa, bật/tắt nhận việc, số ca và số ca thực sự thay đổi. Có chọn nhanh thứ, đếm ca được chọn, kiểm tra khoảng ngày tối đa 366 ngày và ít nhất một thứ/ca; Backend tiếp tục kiểm tra giờ ca, quyền, CSRF và revision.
+- STAFF được GET `/admin/staff-schedule`, xem tên người trực nội bộ, nhãn Bạn và bộ lọc ca của tôi. Không được xem hồ sơ/Gmail, quản lý nhân viên hoặc thực hiện POST lịch. Đây là mở rộng quyền đọc so với giới hạn ngày 18/12; quyền xử lý tin/tương tác được giao giữ nguyên.
+- Lịch 7 ngày × 2 ca hiển thị ngày/giờ Việt Nam, nguồn kế thừa, dự kiến/đã lưu, ca đang trong giờ và số ô có người đủ điều kiện. Không hiện thao tác thay thế toàn bộ tuần đã bắt đầu; thêm/gỡ ca tương lai ở hồ sơ. Màn hình nhỏ có menu cuộn, lịch cuộn ngang và cột ca cố định.
+- Không có tích hợp HUMAN_REVIEW hoặc gửi email mới; thông báo tuần trống chỉ phản ánh phân công.
+
 ### Đã hiện thực
 
 - Admin: `/admin/staff`, `/admin/staff/{id}`, form Gmail/bật-tắt nhận việc, lọc/tìm kiếm và số ca theo tuần. Tái sử dụng quản lý tài khoản hiện có để tạo/khóa tài khoản staff.

@@ -176,7 +176,8 @@ class PropertyApprovalIntegrationTest {
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertTrue(html.contains("href=\"/admin/properties-edit-"+property.getId()+"\""));
         assertTrue(html.contains("href=\"/admin/interactions-list\""));
-        for (String path : List.of("/admin/users-list", "/admin/staff", "/admin/staff-schedule",
+        assertTrue(html.contains("href=\"/admin/staff-schedule\""));
+        for (String path : List.of("/admin/users-list", "/admin/staff",
                 "/admin/property-types-list", "/admin/interaction-types-list", "/admin/roles-list",
                 "/admin/districts-list", "/admin/wards-list", "/admin/properties-edit", "/admin/interactions-edit")) {
             assertFalse(html.contains("href=\""+path+"\""),path);

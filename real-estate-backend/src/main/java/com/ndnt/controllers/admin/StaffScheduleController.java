@@ -6,6 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.time.DayOfWeek;
@@ -35,7 +36,9 @@ public class StaffScheduleController {
             @RequestParam(required = false) Boolean enabled,
             Model model) {
         LocalDate start = selectedWeek(week);
-        model.addAttribute("staff", schedules.staff(start, q, enabled));
+        var staff = schedules.staff(start, q, enabled);
+        model.addAttribute("staff", staff);
+        model.addAttribute("readyCount", staff.stream().filter(p -> p.active() && p.enabled()).count());
         model.addAttribute("selectedWeek", start);
         model.addAttribute("q", q);
         model.addAttribute("enabled", enabled);
@@ -51,6 +54,7 @@ public class StaffScheduleController {
         model.addAttribute("person", schedules.person(id, start));
         model.addAttribute("schedule", schedules.week(start));
         model.addAttribute("today", LocalDate.now(ZONE));
+        model.addAttribute("assignmentStart", start.isAfter(LocalDate.now(ZONE)) ? start : LocalDate.now(ZONE).plusDays(1));
         model.addAttribute("selectedWeek", start);
         return "staff/detail";
     }
@@ -105,9 +109,17 @@ public class StaffScheduleController {
     @GetMapping("/staff-schedule")
     public String timetable(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate week,
-            Model model) {
-        model.addAttribute("schedule", schedules.week(selectedWeek(week)));
-        model.addAttribute("configuration", schedules.configuration());
+            Model model, Authentication authentication) {
+        var schedule = schedules.week(selectedWeek(week));
+        var cells = schedule.shifts().stream().flatMap(s -> s.cells().stream()).toList();
+        boolean isAdmin = authentication.getAuthorities().stream().anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        model.addAttribute("schedule", schedule);
+        model.addAttribute("isAdmin", isAdmin);
+        model.addAttribute("replaceable", schedule.start().isAfter(LocalDate.now(ZONE)));
+        model.addAttribute("coveredSlots", cells.stream().filter(c -> c.people().stream().anyMatch(p -> p.active() && p.enabled())).count());
+        model.addAttribute("assignmentCount", cells.stream().mapToLong(c -> c.people().size()).sum());
+        model.addAttribute("ownShifts", cells.stream().filter(c -> c.people().stream().anyMatch(p -> p.username().equals(authentication.getName()))).count());
+        if (isAdmin) model.addAttribute("configuration", schedules.configuration());
         return "staff/schedule";
     }
 

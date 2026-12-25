@@ -169,7 +169,7 @@ public class StaffScheduleServiceImpl implements StaffScheduleService {
             shifts.add(new Shift(n,start,end,cells));
         }
         long inactive = week.getAssignments().stream().filter(a -> !eligible(a.getStaff())).count();
-        String warning = week.getAssignments().isEmpty() ? "Tuần chưa có người trực. Tin cần kiểm tra sẽ dùng hộp thư dự phòng." : "";
+        String warning = week.getAssignments().isEmpty() ? "Tuần chưa có người được phân công trực." : "";
         if (inactive>0) warning += " Có "+inactive+" phân công không còn đủ điều kiện nhận tin.";
         if (week.getInheritanceNote()!=null) warning += " "+week.getInheritanceNote();
         return new Week(week.getWeekStart(),week.getWeekStart().plusDays(6),week.getSource(),week.getSourceWeek(),
