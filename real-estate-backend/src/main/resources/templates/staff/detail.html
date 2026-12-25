@@ -1,30 +1,42 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{layout/base :: head}"></head>
 <body th:replace="~{layout/base :: main('staff', ~{::#staff-content})}">
-<div id="staff-content">
-    <a th:href="@{/admin/staff(week=${selectedWeek})}" class="text-decoration-none">← Nhân viên</a><h3 class="mt-3" th:text="${person.name}"></h3><p class="text-muted" th:text="${person.username}"></p>
+<div id="staff-content" class="staff-workspace">
+    <nav class="staff-breadcrumb" aria-label="Điều hướng"><a th:href="@{/admin/staff(week=${selectedWeek})}"><i class="bi bi-arrow-left" aria-hidden="true"></i> Nhân viên &amp; phân ca</a><span>/</span><span>Chi tiết nhân viên</span></nav>
+    <header class="staff-page-heading"><div class="staff-identity"><span class="staff-avatar staff-avatar-large" aria-hidden="true" th:text="${#strings.substring(person.name,0,1)}"></span><div><h1 th:text="${person.name}"></h1><p th:text="${'@' + person.username}"></p></div></div><a th:href="@{/admin/staff-schedule(week=${selectedWeek})}" class="btn btn-outline-primary"><i class="bi bi-calendar-week" aria-hidden="true"></i> Lịch trực chung</a></header>
     <div th:if="${message}" class="alert alert-success" role="status" th:text="${message}"></div>
-    <div th:unless="${person.active}" class="alert alert-warning">Tài khoản đang bị khóa, không đủ điều kiện nhận tin kiểm duyệt.</div>
-    <form th:action="@{/admin/staff/{id}/moderation-profile(id=${person.id})}" method="post" class="card card-body mb-4">
-        <input type="hidden" name="week" th:value="${selectedWeek}">
-        <h5>Thông tin nhận việc</h5><input type="hidden" name="version" th:value="${person.version}">
-        <label for="email" class="form-label">Gmail nhận thông báo</label><input id="email" type="email" name="email" th:value="${person.email}" class="form-control mb-3" maxlength="254" required>
-        <label class="form-check mb-3"><input type="checkbox" name="enabled" value="true" th:checked="${person.enabled}" class="form-check-input"> Bật tham gia kiểm duyệt</label>
-        <div><button class="btn btn-primary">Lưu thông tin</button></div>
-    </form>
-    <form th:action="@{/admin/staff/{id}/assignments/preview(id=${person.id})}" method="post" class="card card-body mb-4">
-        <input type="hidden" name="week" th:value="${selectedWeek}">
-        <h5>Phân công theo khoảng ngày</h5><p class="text-muted">Có thể chọn cả hai ca. Ca đã bắt đầu không thể thay đổi. Bạn sẽ xem trước trước khi lưu.</p>
-        <div class="row g-3 mb-3"><div class="col-md-6"><label for="from" class="form-label">Từ ngày</label><input type="date" name="from" id="from" class="form-control" th:min="${today}" th:value="${today.plusDays(1)}" required></div>
-            <div class="col-md-6"><label for="to" class="form-label">Đến ngày (bao gồm)</label><input type="date" name="to" id="to" class="form-control" th:min="${today}" th:value="${today.plusDays(7)}" required></div></div>
-        <fieldset class="mb-3"><legend class="fs-6">Các thứ áp dụng</legend><label th:each="n : ${#numbers.sequence(1,7)}" class="form-check form-check-inline"><input type="checkbox" name="days" th:value="${n}" class="form-check-input" checked><span th:text="${n == 7 ? 'Chủ nhật' : 'Thứ ' + (n + 1)}"></span></label></fieldset>
-        <fieldset class="mb-3"><legend class="fs-6">Ca làm việc</legend><label class="form-check form-check-inline"><input type="checkbox" name="shifts" value="1" class="form-check-input" checked> Ca 1</label><label class="form-check form-check-inline"><input type="checkbox" name="shifts" value="2" class="form-check-input"> Ca 2</label></fieldset>
-        <label for="remove" class="form-label">Thao tác</label><select name="remove" id="remove" class="form-select mb-3"><option value="false">Thêm phân công</option><option value="true">Gỡ phân công đã chọn</option></select>
-        <div><button class="btn btn-primary">Xem trước thay đổi</button></div>
-    </form>
-    <div class="card card-body"><h5>Lịch của nhân viên trong tuần <span th:text="${schedule.start}"></span></h5>
-        <p class="text-muted" th:if="${schedule.preview}">Lịch dự kiến, chưa lưu.</p>
-        <p class="text-muted" th:if="${person.shifts == 0}">Nhân viên chưa được phân công ca nào trong tuần này.</p>
-        <ul class="list-group list-group-flush"><th:block th:each="shift : ${schedule.shifts}"><th:block th:each="cell : ${shift.cells}"><th:block th:each="p : ${cell.people}"><li th:if="${p.id == person.id}" class="list-group-item"><span th:text="${cell.label + ' · ' + cell.date + ' · Ca ' + shift.number + ' (' + shift.start + '–' + shift.end + ')'}"></span></li></th:block></th:block></th:block></ul>
-        <p class="small text-muted mt-3 mb-0" th:text="${'Tổng: ' + person.shifts + ' ca'}"></p><a th:href="@{/admin/staff-schedule(week=${schedule.start})}" class="mt-2">Xem thời khóa biểu chung</a></div>
+    <div th:if="${!person.active or !person.enabled}" class="alert alert-warning" role="status"><i class="bi bi-exclamation-circle" aria-hidden="true"></i> <span th:text="${!person.active ? 'Tài khoản đang bị khóa. Mở khóa trong Quản lý tài khoản trước khi bật nhận việc và thêm ca.' : 'Nhân viên đã tắt nhận việc. Bật tham gia kiểm duyệt trước khi thêm ca; bạn vẫn có thể gỡ phân công.'}"></span></div>
+    <div class="staff-detail-grid">
+        <aside class="staff-profile-column">
+            <form th:action="@{/admin/staff/{id}/moderation-profile(id=${person.id})}" method="post" class="staff-panel">
+                <input type="hidden" name="week" th:value="${selectedWeek}"><input type="hidden" name="version" th:value="${person.version}">
+                <h2>Thông tin nhận việc</h2><p class="staff-muted">Cấu hình địa chỉ nhận thông báo và điều kiện tham gia phân ca.</p>
+                <div class="staff-profile-status"><span class="staff-status" th:classappend="${person.active ? 'is-success' : 'is-danger'}" th:text="${person.active ? 'Tài khoản hoạt động' : 'Tài khoản bị khóa'}"></span><a th:unless="${person.active}" th:href="@{/admin/users-list}">Quản lý tài khoản</a></div>
+                <label for="email" class="form-label">Gmail nhận thông báo</label><input id="email" type="email" name="email" th:value="${person.email}" class="form-control" placeholder="nhanvien@gmail.com" maxlength="254" pattern="[a-zA-Z0-9][a-zA-Z0-9._%+\-]{0,63}@[gG][mM][aA][iI][lL]\.[cC][oO][mM]" title="Nhập địa chỉ Gmail hợp lệ" aria-describedby="gmail-help" required>
+                <p id="gmail-help" class="staff-help" th:text="${person.version == -1 ? 'Chưa có cấu hình riêng. Gmail hợp lệ từ tài khoản được dùng mặc định.' : 'Dùng địa chỉ @gmail.com, không trùng với nhân viên khác.'}"></p>
+                <label class="form-check form-switch staff-receive-toggle"><input type="checkbox" name="enabled" value="true" th:checked="${person.enabled and person.active}" th:disabled="${!person.active}" class="form-check-input" role="switch"><span class="form-check-label">Tham gia kiểm duyệt</span></label>
+                <button class="btn btn-primary w-100">Lưu thông tin nhận việc</button>
+            </form>
+            <section class="staff-panel" aria-labelledby="personal-title">
+                <div class="staff-section-heading"><h2 id="personal-title">Lịch cá nhân</h2><span class="staff-count" th:text="${person.shifts + ' ca'}"></span></div>
+                <form th:action="@{/admin/staff/{id}(id=${person.id})}" method="get" class="staff-week-picker mb-3"><label for="personal-week" class="visually-hidden">Ngày trong tuần cần xem</label><input id="personal-week" type="date" name="week" th:value="${selectedWeek}" class="form-control" required><button class="btn btn-outline-primary">Xem</button></form>
+                <p class="staff-help" th:text="${#temporals.format(schedule.start,'dd/MM') + ' – ' + #temporals.format(schedule.end,'dd/MM/yyyy') + (schedule.preview ? ' · Dự kiến, chưa lưu' : ' · Đã lưu')}"></p>
+                <div th:if="${person.shifts == 0}" class="staff-empty staff-empty-compact"><i class="bi bi-calendar2" aria-hidden="true"></i><p>Chưa có ca được phân công trong tuần này.</p></div>
+                <ul th:unless="${person.shifts == 0}" class="staff-personal-list"><th:block th:each="day, dayStat : ${schedule.shifts[0].cells}"><th:block th:each="shift : ${schedule.shifts}" th:with="cell=${shift.cells[dayStat.index]}"><th:block th:each="p : ${cell.people}"><li th:if="${p.id == person.id}"><div><strong th:text="${cell.label}"></strong><span th:text="${#temporals.format(cell.date,'dd/MM/yyyy')}"></span></div><div><strong th:text="${'Ca ' + shift.number}"></strong><span th:text="${#temporals.format(shift.start,'HH:mm') + ' – ' + #temporals.format(shift.end,'HH:mm')}"></span></div></li></th:block></th:block></th:block></ul>
+            </section>
+        </aside>
+        <section class="staff-panel staff-assignment-panel" aria-labelledby="assignment-title">
+            <h2 id="assignment-title">Phân công ca trực</h2><p class="staff-muted">Chọn khoảng ngày, thứ và ca áp dụng. Xem trước danh sách thay đổi trước khi lưu.</p>
+            <ol class="staff-steps" aria-label="Quy trình phân ca"><li class="active" aria-current="step">Chọn ca</li><li>Xem trước</li><li>Xác nhận lưu</li></ol>
+            <form th:action="@{/admin/staff/{id}/assignments/preview(id=${person.id})}" method="post" data-assignment-form>
+                <input type="hidden" name="week" th:value="${selectedWeek}">
+                <fieldset class="staff-form-section"><legend>Khoảng thời gian</legend><div class="row g-3"><div class="col-sm-6"><label for="from" class="form-label">Từ ngày</label><input type="date" name="from" id="from" class="form-control" th:min="${today}" th:value="${assignmentStart}" required></div><div class="col-sm-6"><label for="to" class="form-label">Đến ngày</label><input type="date" name="to" id="to" class="form-control" th:min="${today}" th:value="${assignmentStart.plusDays(6)}" required></div></div><p class="staff-help">Bao gồm ngày kết thúc · Tối đa 366 ngày · Không sửa ca đã bắt đầu.</p></fieldset>
+                <fieldset class="staff-form-section"><legend>Các thứ áp dụng</legend><div class="staff-day-presets"><button type="button" class="btn btn-sm btn-light" data-days="1,2,3,4,5">Thứ Hai – Thứ Sáu</button><button type="button" class="btn btn-sm btn-light" data-days="1,2,3,4,5,6,7">Cả tuần</button><button type="button" class="btn btn-sm btn-light" data-days="6,7">Cuối tuần</button></div><div class="staff-day-choices"><label th:each="n : ${#numbers.sequence(1,7)}"><input type="checkbox" name="days" th:value="${n}" checked><span th:text="${n == 7 ? 'CN' : 'T' + (n + 1)}"></span></label></div></fieldset>
+                <fieldset class="staff-form-section"><legend>Ca làm việc</legend><div class="staff-shift-choices"><label><input type="checkbox" name="shifts" value="1" checked><span><strong><i class="bi bi-sun" aria-hidden="true"></i> Ca 1</strong><small>Ca đầu tiên trong ngày</small></span></label><label><input type="checkbox" name="shifts" value="2"><span><strong><i class="bi bi-sunset" aria-hidden="true"></i> Ca 2</strong><small>Ca thứ hai trong ngày</small></span></label></div><p class="staff-help">Có thể chọn cả hai ca. Giờ cụ thể theo lịch từng tuần; xem tại lịch trực chung.</p></fieldset>
+                <fieldset class="staff-form-section"><legend>Thao tác phân công</legend><label for="remove" class="visually-hidden">Thao tác phân công</label><select name="remove" id="remove" class="form-select"><option value="false" th:disabled="${!person.active or !person.enabled}" th:selected="${person.active and person.enabled}">Thêm phân công mới</option><option value="true" th:selected="${!person.active or !person.enabled}">Gỡ phân công đã chọn</option></select><p class="staff-help">Chỉ áp dụng cho nhân viên này. Thêm lặp không tạo ca trùng; gỡ ca không ảnh hưởng người khác.</p></fieldset>
+                <div class="staff-form-footer"><p data-assignment-summary class="staff-muted" aria-live="polite"></p><button class="btn btn-primary"><i class="bi bi-eye" aria-hidden="true"></i> Xem trước thay đổi</button></div><p class="staff-validation" role="alert" hidden></p>
+            </form>
+        </section>
+    </div>
 </div></body></html>

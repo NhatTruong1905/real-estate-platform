@@ -1,2 +1,6 @@
-<!DOCTYPE html><html lang="vi" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{layout/base :: head}"></head>
-<body th:replace="~{layout/base :: main('staff', ~{::#staff-content})}"><div id="staff-content"><h3>Chưa thể cập nhật lịch</h3><div role="alert" class="alert alert-warning" th:text="${errorMessage}"></div><a th:href="@{/admin/staff}" class="btn btn-outline-primary">Về danh sách nhân viên</a> <a th:href="@{/admin/staff-schedule}" class="btn btn-primary">Tải lại thời khóa biểu</a></div></body></html>
+﻿<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{layout/base :: head}"></head>
+<body th:replace="~{layout/base :: main('staffSchedule', ~{::#staff-content})}">
+<div id="staff-content" class="staff-workspace"><section class="staff-panel staff-error"><i class="bi bi-calendar-x" aria-hidden="true"></i><h1>Chưa thể hoàn tất thao tác</h1><p role="alert" th:text="${errorMessage}"></p><p class="staff-muted">Kiểm tra thông tin hoặc tải lại lịch mới nhất để tiếp tục.</p><div class="staff-actions"><a th:href="@{/admin/staff-schedule}" class="btn btn-primary">Tải lại lịch trực</a><a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/staff}" class="btn btn-outline-primary">Về danh sách nhân viên</a></div></section></div>
+</body></html>
