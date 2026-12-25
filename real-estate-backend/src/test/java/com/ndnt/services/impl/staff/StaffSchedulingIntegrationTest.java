@@ -168,12 +168,22 @@ class StaffSchedulingIntegrationTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("/admin/staff-schedule?week="+next)));
         mvc.perform(get("/admin/staff").param("week","invalid-date").with(user("admin").roles("ADMIN")))
                 .andExpect(status().isUnprocessableEntity());
-        mvc.perform(get("/admin/staff-schedule").with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
+        var staff = users.findById(staffId).orElseThrow();
+        mvc.perform(get("/admin/staff-schedule").param("week",next.toString())
+                        .with(user(staff.getUsername()).roles("STAFF")))
+                .andExpect(status().isOk()).andExpect(model().attribute("ownShifts",2L))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Chỉ hiện ca của tôi")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("/admin/staff-schedule/configure"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("/admin/staff-schedule/copy"))))
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString(staff.getEmail() == null ? "review"+staffId+"@gmail.com" : staff.getEmail()))));
         mvc.perform(get("/admin/staff").with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/staff/"+staffId).with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
+        mvc.perform(get("/admin/staff-schedule").with(user("customer").roles("USER"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/staff-schedule/copy").with(user("admin").roles("ADMIN"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/error").with(csrf()).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isForbidden()).andExpect(view().name("error/error"));
         mvc.perform(post("/admin/staff-schedule/copy").with(csrf()).with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
+        mvc.perform(post("/admin/staff-schedule/configure").with(csrf()).with(user("staff").roles("STAFF"))).andExpect(status().isForbidden());
         mvc.perform(post("/admin/staff/"+staffId+"/assignments/preview").with(csrf()).with(user("admin").roles("ADMIN"))
                 .param("from",next.toString()).param("to",next.toString()).param("days","1").param("shifts","1")
                 .param("week",next.plusWeeks(1).toString()))
