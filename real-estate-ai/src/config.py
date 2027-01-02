@@ -69,7 +69,7 @@ class Settings:
     rerank_api_key: str = field(default="", repr=False)
     candidate_limit: int = 20
     lexical_fusion: bool = True
-    postgres_lexical: bool = False
+    postgres_lexical: bool = True
     top_n: int = 5
     timeout: float = 5.0
     concurrency: int = 1
@@ -181,7 +181,7 @@ class Settings:
             rerank_api_key=env("RERANK_API_KEY", "").strip(),
             candidate_limit=number("RERANK_CANDIDATE_LIMIT", 20),
             lexical_fusion=boolean("CHAT_LEXICAL_FUSION", "true"),
-            postgres_lexical=boolean("CHAT_POSTGRES_LEXICAL", "false"),
+            postgres_lexical=boolean("CHAT_POSTGRES_LEXICAL", "true"),
             top_n=number("RERANK_TOP_N", 5),
             timeout=number("RERANK_TIMEOUT_SECONDS", 5, float),
             concurrency=number("RERANK_MAX_CONCURRENCY", 1),

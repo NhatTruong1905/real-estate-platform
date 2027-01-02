@@ -24,7 +24,7 @@ class ContextBuilder:
         query = inputs.get("search_query", question)
         start = time.monotonic()
         docs = (
-            self.retriever.invoke(query, lexical_query=question)
+            self.retriever.invoke(query, lexical_query=f"{question} {query}")
             if self.settings.postgres_lexical else self.retriever.invoke(query)
         )
         candidates = [doc for doc in docs if inputs["criteria"].matches(doc.metadata)]

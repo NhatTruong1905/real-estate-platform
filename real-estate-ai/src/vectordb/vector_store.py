@@ -10,6 +10,7 @@ from qdrant_client import QdrantClient, models
 from src.ingestion.loader import PropertySource, validate_record
 from src.embeddings.embedding_contract import embedding_contract
 from src.vectordb.index_state import IndexState
+from src.retrieval.ranking import reciprocal_rank_fusion
 
 log = logging.getLogger(__name__)
 
@@ -130,7 +131,11 @@ class QdrantParentStore:
         lexical = [property_id] if property_id is not None else (
             self.state.search_text(lexical_query, limit) if lexical_query else []
         )
-        candidate_ids = list(dict.fromkeys([*dense, *lexical]))
+        candidate_ids = reciprocal_rank_fusion(dense, lexical) if lexical else list(dense)
+        log.info("retrieval mode=%s dense=%d lexical=%d fused=%d",
+                 "reference" if property_id is not None else
+                 ("hybrid" if lexical_query is not None else "dense"),
+                 len(dense), len(lexical), len(candidate_ids))
         source = self.source.get_many(candidate_ids)
         if not source:
             return []
@@ -142,12 +147,6 @@ class QdrantParentStore:
             ).fetchall()
         parents = {row[0]: row[1:] for row in rows}
         documents = []
-        if lexical:
-            scores = {}
-            for ranking in (dense, lexical):
-                for rank, pid in enumerate(ranking):
-                    scores[pid] = scores.get(pid, 0) + 1 / (10 + rank)
-            candidate_ids.sort(key=scores.__getitem__, reverse=True)
         lexical_ids = set(lexical)
         for pid in candidate_ids:
             row, current = parents.get(pid), source.get(pid)
