@@ -7,16 +7,50 @@ from pathlib import Path
 from dotenv import load_dotenv
 from src.config import Settings
 from src.embeddings.embedder import create_embedding
-from src.llm.llm_client import create_llm
+from src.llm.llm_client import create_llm, create_intent_chain
 from src.vectordb.vector_store import QdrantParentStore
 from src.embeddings.embedding_contract import embedding_contract
+from src.utils.model_endpoints import ModelConfigurationError
+
+
+def check_embedding(settings):
+    import math
+    embedding = create_embedding(settings)
+    query = embedding.embed_query("embedding smoke query")
+    documents = embedding.embed_documents(["embedding smoke document"])
+    if (len(documents) != 1 or not query or len(query) != len(documents[0]) or
+            any(not math.isfinite(value) for vector in [query, documents[0]] for value in vector)):
+        raise ValueError("Embedding query/document vector dimensions or values are invalid")
+    return embedding_contract(settings, len(query))
+
+
+def check_llm(settings):
+    """Three bounded checks of the configured chat provider; no embedding/index writes."""
+    from langchain_core.output_parsers import StrOutputParser
+    llm = create_llm(settings)
+    chat = llm | StrOutputParser()
+    if not chat.invoke("Reply with exactly: LLM_CONNECTION_OK").strip():
+        raise ValueError("Empty chat response")
+    intent = create_intent_chain(settings, llm).invoke(
+        "Customer wants to buy a 2-bedroom apartment with a maximum budget of 4 billion VND."
+    )
+    if intent.bedrooms != 2 or intent.budget_vnd != 4_000_000_000:
+        raise ValueError("Structured intent smoke failed")
+
+    async def stream_check():
+        chunks = []
+        async for chunk in chat.astream("Reply with exactly: LLM_STREAM_OK"):
+            chunks.append(chunk)
+        if not "".join(chunks).strip():
+            raise ValueError("Empty stream")
+    asyncio.run(stream_check())
 
 
 def main():
     load_dotenv()
     parser = argparse.ArgumentParser(description="Explicit dev smoke/sync; never runs at API startup")
-    parser.add_argument("command", choices=["setup-check", "gemini-smoke", "sync-backend", "qdrant-check", "rerank-check"])
-    parser.add_argument("--allow-api-calls", action="store_true", help="Acknowledge configured Gemini calls may incur cost")
+    parser.add_argument("command", choices=["setup-check", "llm-smoke", "embedding-smoke", "gemini-smoke", "sync-backend", "qdrant-check", "rerank-check", "lexical-setup"])
+    parser.add_argument("--allow-api-calls", action="store_true", help="Acknowledge configured LLM/embedding calls may incur cost")
     parser.add_argument("--manifest", default="./embedding-smoke.json")
     parser.add_argument("--limit", type=int, default=20)
     parser.add_argument("--max-chunks", type=int, default=100)
@@ -24,11 +58,28 @@ def main():
     args = parser.parse_args()
     if not 1 <= args.limit <= 100 or not 1 <= args.max_chunks <= 100 or args.after < 0:
         parser.error("limit/max-chunks must be 1..100")
-    if args.command in {"gemini-smoke", "sync-backend"} and not args.allow_api_calls:
+    if args.command in {"llm-smoke", "embedding-smoke", "gemini-smoke", "sync-backend"} and not args.allow_api_calls:
         parser.error("Specify --allow-api-calls only after confirming your dev budget")
     store = None
     try:
         settings = Settings.from_env()
+        if args.command == "llm-smoke":
+            check_llm(settings)
+            print(json.dumps({"status": "ok", "provider": settings.llm_provider,
+                              "chat": True, "structured_intent": True, "stream": True}))
+            return 0
+        if args.command == "embedding-smoke":
+            contract = check_embedding(settings)
+            path = Path(args.manifest)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(contract, indent=2), encoding="utf-8")
+            print(json.dumps({"status": "ok", "contract": contract}))
+            return 0
+        if args.command == "lexical-setup":
+            from src.vectordb.index_state import IndexState
+            IndexState(settings).ensure_lexical_index()
+            print(json.dumps({"status": "ok", "lexical_index": "ready"}))
+            return 0
         if args.command == "setup-check":
             from src.cli.setup_check import check_setup
             result = check_setup(settings)
@@ -101,7 +152,10 @@ def main():
         print(json.dumps(result))
         return 1 if result["failed"] else 0
     except Exception as exc:
-        print(json.dumps({"status": "failed", "reason": type(exc).__name__}))
+        result = {"status": "failed", "reason": type(exc).__name__}
+        if isinstance(exc, ModelConfigurationError):
+            result["message"] = str(exc)
+        print(json.dumps(result))
         return 1
     finally:
         if store:
