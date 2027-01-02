@@ -1,5 +1,10 @@
 # Chatbot AI: Gemini + Qdrant Cloud + Qwen3/vLLM + RabbitMQ Cloud
 
+**Cập nhật cấu hình model 02/01/2027:** LLM, embedding và rerank đã có provider,
+URL/key/model độc lập trong `.env`; xem [MODEL_PROVIDERS.md](MODEL_PROVIDERS.md)
+và [mẫu mới](../.env.example). Các phần Gemini native và vLLM GPU bên dưới mô tả
+một lựa chọn triển khai; không bắt buộc dùng chúng nếu chọn API tương thích khác.
+
 Cập nhật 14/11/2026. Hướng dẫn này thay hướng dẫn mock/manual-only cho luồng dữ liệu thật. API chat hiện giữ contract `/api/chat-rag` và `/api/chat-rag/stream`; không thay giao diện mobile/web trong lần này.
 
 ## 1. Các thành phần

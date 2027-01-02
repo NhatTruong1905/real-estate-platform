@@ -1,5 +1,11 @@
 # Chạy thử chatbot AI với dữ liệu bất động sản
 
+**Cấu hình model hiện tại (02/01/2027):** dùng các nhóm `LLM_*`, `EMBEDDING_*`,
+`RERANK_*` trong `.env`; xem [MODEL_PROVIDERS.md](MODEL_PROVIDERS.md).
+Các bước Gemini LLM trong tài liệu này chỉ áp dụng khi chọn `LLM_PROVIDER=gemini`;
+DeepSeek/OpenAI-compatible dùng `llm-smoke`, embedding dùng `embedding-smoke`.
+Biến cấu hình cũ bên dưới vẫn được đọc như alias.
+
 Rà soát ngày 21/11/2026. Mục tiêu của lần chạy đầu là hỏi chatbot về một tin đã duyệt trên môi trường dev, rồi kiểm tra tin được cập nhật hoặc gỡ đúng khi backend thay đổi.
 
 ## Chatbot hoạt động thế nào

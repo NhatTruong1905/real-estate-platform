@@ -5,6 +5,16 @@ from math import log
 from src.retrieval.criteria import normalize
 
 
+def reciprocal_rank_fusion(*rankings, rank_constant=60):
+    """Fuse independent ID rankings, counting each ID once per source."""
+    scores = {}
+    for ranking in rankings:
+        for rank, identifier in enumerate(dict.fromkeys(ranking), start=1):
+            scores[identifier] = scores.get(identifier, 0) + 1 / (rank_constant + rank)
+    # Stable sort preserves first-seen order for equal scores.
+    return sorted(scores, key=scores.__getitem__, reverse=True)
+
+
 def tokens(text):
     return re.findall(r"[a-z0-9]+", normalize(text))
 

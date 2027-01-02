@@ -1,28 +1,60 @@
-# Chatbot dev qua V2Router
+# Chatbot DeepSeek qua V2Router
 
-Cấu hình ngày 01/01/2027. Dùng adapter OpenAI-compatible hiện có, tên provider
-trong ứng dụng là `legacy`. API public và SSE v2 giữ nguyên.
+Cấu hình ngày 02/01/2027. Dùng DeepSeek qua adapter OpenAI-compatible, tên provider
+trong ứng dụng là `openai_compatible` (`legacy` vẫn là alias cũ). API public và SSE v2 giữ nguyên.
 
 ## Cấu hình riêng
 
 Đặt trong `real-estate-ai/.env` đã bị Git bỏ qua:
 
 ```dotenv
-LLM_PROVIDER=legacy
-AI_BASE_URL=https://api.v2router.com/v1
-AI_MODEL=v2fr/gpt-5.6-sol
-AI_API_KEY=<key riêng>
+LLM_PROVIDER=openai_compatible
+LLM_BASE_URL=https://api.v2router.com/v1
+LLM_MODEL=v2r3/deepseek-v4.1-flash-1214
+LLM_API_KEY=<key riêng>
+LLM_STRUCTURED_OUTPUT_METHOD=json_mode
+LLM_THINKING_ENABLED=false
 ```
 
-`v2fr/gpt-5.6-sol` là ID trả về từ `/v1/models` của tài khoản tại thời điểm
-kiểm tra; response chat nhận diện model là `gpt-5.6-sol`. Không thêm `/v1`
-lần nữa hoặc dùng `/chat/completions` làm base URL.
+`v2r3/deepseek-v4.1-flash-1214` được giữ theo `.env` người dùng và đã xác nhận
+tồn tại trong `/v1/models` của tài khoản ngày 02/01/2027. Không thay bằng ID
+Hugging Face hoặc ID provider khác. Không thêm `/v1` lần nữa hoặc dùng
+`/chat/completions` làm base URL. Khoảng trắng đầu chuỗi và endpoint được dán
+nhầm trong `.env` đã được sửa; adapter cũng chuẩn hóa các trường hợp này.
+
+Chat và trích xuất tiêu chí dùng chung DeepSeek. JSON mode có schema trong
+system prompt và kiểm tra Pydantic; thinking tắt bằng tùy chọn DeepSeek.
+Nếu đổi sang provider không hỗ trợ thinking toggle, để trống
+`LLM_THINKING_ENABLED`. Gemini embedding có nhóm `EMBEDDING_*` riêng, không
+cần cấu hình Gemini LLM khi chỉ dùng DeepSeek để trả lời. Xem
+[hướng dẫn cấu hình model](MODEL_PROVIDERS.md) để đổi provider/URL/key/model
+của cả ba tầng bằng `.env`.
+
+## Kiểm chứng DeepSeek hiện tại
+
+Trong Ubuntu/Linux, chạy bằng Python có dependency:
+
+```bash
+python -m src.cli.dev setup-check
+# Ba request LLM thật, có thể dùng quota/phát sinh phí:
+python -m src.cli.dev llm-smoke --allow-api-calls
+```
+
+Ngày 02/01/2027: setup-check đạt; cả ba request chat, structured intent JSON và
+streaming đều HTTP 200. Intent smoke nhận đúng 2 phòng ngủ/ngân sách 4 tỷ.
+Suite AI hiện có 9/9 đạt trong WSL. Không gọi embedding hoặc lập lại index.
+Đây là kiểm chứng tầng LLM; chưa nghiệm thu toàn bộ câu trả lời RAG qua Backend.
 
 Giữ cấu hình Gemini embedding, Qdrant, PostgreSQL state và token nguồn Backend
 hiện có. Việc đổi LLM trả lời/trích xuất tiêu chí không yêu cầu re-index.
 Không đặt key V2Router vào biến `VITE_*` hoặc cấu hình Mobile.
 
-## Môi trường chạy hiện tại
+## Môi trường dev và cách chạy
+
+Các cổng dưới đây là cấu hình phiên dev đã ghi nhận, không khẳng định mọi
+service đang chạy. Cần khớp cổng và token với Backend thực tế. Tại lần kiểm tra
+hybrid ngày 02/01, cổng 8081 chưa có listener và Backend 8080 trả 401 với token
+AI hiện có; đổi LLM không tự giải quyết kết nối nguồn dữ liệu này.
 
 - Web: `http://localhost:5173`.
 - Backend: `http://localhost:8081`; token `property.index.service-token` phải
@@ -37,7 +69,13 @@ Windows venv hiện bị Application Control chặn DLL `uuid_utils`. Đã chu�
 venv Linux riêng tại `/home/admin1/.venvs/realestate-ai-dev` trong Ubuntu WSL,
 cài từ `requirements.txt`; không thay đổi chính sách bảo vệ Windows.
 
-Khi cần chạy lại AI, dừng process AI cũ trước, rồi mở terminal Ubuntu:
+Lệnh local hiện tại (cập nhật 02/01/2027): mở PowerShell ở `real-estate-ai/`
+và chạy `python main.py`. Launcher tự dùng venv Ubuntu bên dưới và ánh xạ
+Backend loopback sang Windows host khi WSL dùng NAT. Có thể dùng
+`python main.py --reload` để bật reload trong phát triển. Xem
+[README](../README.md) cho Docker production và cấu hình launcher.
+
+Nếu muốn chạy thủ công trong terminal Ubuntu:
 
 ```bash
 cd /mnt/d/real-estate-platform/real-estate-ai
@@ -53,7 +91,10 @@ Không lưu địa chỉ NAT tạm thời vào cấu hình production.
 Log AI: `/home/admin1/.local/state/realestate-ai-dev/api.log`.
 Log Web/Backend của phiên: `%TEMP%/realestate-chatbot-dev/`.
 
-## Giới hạn của provider
+## Lịch sử provider trước khi chuyển DeepSeek (01/01/2027)
+
+Các kết quả trong mục này thuộc model cũ `v2fr/gpt-5.6-sol`, không phải kết quả
+smoke DeepSeek ngày 02/01 ở trên.
 
 Đã gọi chat thật thành công, HTTP 200, nhận `DEV_CONNECTION_OK`.
 Các lần kiểm tra tiếp theo gặp HTTP 429 `UPSTREAM_COOLDOWN` với
@@ -70,5 +111,6 @@ Kiểm chứng cuối phiên: Web `/`, Backend `/api/properties?limit=1` và AI
 RAG, structured intent hoặc streaming thành công qua ứng dụng. Đã xác minh AI
 trong WSL truy cập nguồn Backend Windows bằng token hiện có (HTTP 200).
 
-Để quay lại Gemini, đặt `LLM_PROVIDER=gemini`, xác nhận `GEMINI_LLM_MODEL` và
-key hiện có rồi khởi động lại AI. Không cần thay key hoặc cấu hình client.
+Để quay lại Gemini LLM, đặt `LLM_PROVIDER=gemini`, đổi `LLM_BASE_URL`,
+`LLM_MODEL`, `LLM_API_KEY` sang dịch vụ Gemini rồi khởi động lại AI.
+Không cần thay cấu hình client hoặc index nếu giữ nguyên embedding.

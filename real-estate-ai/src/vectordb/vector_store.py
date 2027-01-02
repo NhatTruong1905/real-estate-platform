@@ -10,6 +10,7 @@ from qdrant_client import QdrantClient, models
 from src.ingestion.loader import PropertySource, validate_record
 from src.embeddings.embedding_contract import embedding_contract
 from src.vectordb.index_state import IndexState
+from src.retrieval.ranking import reciprocal_rank_fusion
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +41,7 @@ class QdrantParentStore:
                 raise ValueError("State belongs to a different collection")
             expected = embedding_contract(self.settings, existing["contract"]["dimension"])
             if existing["contract"] != expected or (contract is not None and contract != expected):
-                raise ValueError("Embedding contract mismatch; use a separate collection AND state file")
+                raise ValueError("Embedding contract mismatch; use a new QDRANT_COLLECTION and QDRANT_STATE_SCHEMA, then re-index")
             contract = expected
         elif not create or contract is None:
             raise ValueError("Index missing; run explicit sync after embedding smoke")
@@ -130,7 +131,11 @@ class QdrantParentStore:
         lexical = [property_id] if property_id is not None else (
             self.state.search_text(lexical_query, limit) if lexical_query else []
         )
-        candidate_ids = list(dict.fromkeys([*dense, *lexical]))
+        candidate_ids = reciprocal_rank_fusion(dense, lexical) if lexical else list(dense)
+        log.info("retrieval mode=%s dense=%d lexical=%d fused=%d",
+                 "reference" if property_id is not None else
+                 ("hybrid" if lexical_query is not None else "dense"),
+                 len(dense), len(lexical), len(candidate_ids))
         source = self.source.get_many(candidate_ids)
         if not source:
             return []
@@ -142,12 +147,6 @@ class QdrantParentStore:
             ).fetchall()
         parents = {row[0]: row[1:] for row in rows}
         documents = []
-        if lexical:
-            scores = {}
-            for ranking in (dense, lexical):
-                for rank, pid in enumerate(ranking):
-                    scores[pid] = scores.get(pid, 0) + 1 / (10 + rank)
-            candidate_ids.sort(key=scores.__getitem__, reverse=True)
         lexical_ids = set(lexical)
         for pid in candidate_ids:
             row, current = parents.get(pid), source.get(pid)

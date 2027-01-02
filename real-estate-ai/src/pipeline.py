@@ -5,10 +5,9 @@ import time
 from dotenv import load_dotenv
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
-from src.api.schemas import RealEstateIntentSummary
 from src.config import Settings
 from src.embeddings.embedder import create_embedding
-from src.llm.llm_client import create_llm
+from src.llm.llm_client import create_llm, create_intent_chain
 from src.retrieval.conversation import ConversationManager
 from src.retrieval.context import ContextBuilder
 from src.utils.output import clean_output_text
@@ -33,7 +32,7 @@ class RAGPipeline:
         try:
             embedding = create_embedding(self.settings)
             llm = create_llm(self.settings)
-            self.summary_chain = create_llm(self.settings).with_structured_output(RealEstateIntentSummary)
+            self.summary_chain = create_intent_chain(self.settings, llm)
             self.retriever = create_retriever(self.settings, embedding,
                                               store_factory=QdrantParentStore)
             self.reranker = Reranker(self.settings)

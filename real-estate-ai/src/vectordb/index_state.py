@@ -5,6 +5,8 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+from src.retrieval.lexical import LEXICAL_INDEX_NAME, LEXICAL_VECTOR_SQL, query_terms
+
 
 def connect_postgres(dsn):
     import pg8000.dbapi
@@ -29,11 +31,14 @@ def connect_postgres(dsn):
 class IndexState:
     def __init__(self, settings):
         self.settings = settings
+        self.schema = settings.state_schema
+        if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", self.schema):
+            raise ValueError("Invalid QDRANT_STATE_SCHEMA")
 
     def initialize(self):
         with self.connect() as db:
             self.execute(db, "SELECT pg_advisory_xact_lock(154396231, 0)")
-            self.execute(db, "CREATE SCHEMA IF NOT EXISTS chatbot_index")
+            self.execute(db, f'CREATE SCHEMA IF NOT EXISTS "{self.schema}"')
             self.execute(db, "CREATE TABLE IF NOT EXISTS manifest "
                          "(id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL)")
             self.execute(db, "CREATE TABLE IF NOT EXISTS parents "
@@ -44,7 +49,7 @@ class IndexState:
     def connect(self):
         with closing(connect_postgres(self.settings.state_database_url)) as connection:
             try:
-                self.execute(connection, "SET LOCAL search_path TO chatbot_index")
+                self.execute(connection, f'SET LOCAL search_path TO "{self.schema}"')
                 yield connection
                 connection.commit()
             except BaseException:
@@ -61,15 +66,31 @@ class IndexState:
                      (property_id,))
 
     def search_text(self, text, limit):
-        terms = list(dict.fromkeys(re.findall(r"[^\W_]+", text.lower())))[:24]
+        terms = query_terms(text)
         if not terms:
             return []
         query = " | ".join(terms)
         with self.connect() as db:
-            return [row[0] for row in self.execute(db, """
+            return [row[0] for row in self.execute(db, f"""
                 SELECT id FROM parents
                 CROSS JOIN to_tsquery('simple', ?) AS query
-                WHERE public = 1 AND to_tsvector('simple', document::jsonb ->> 'text') @@ query
-                ORDER BY ts_rank(to_tsvector('simple', document::jsonb ->> 'text'), query) DESC, id
+                WHERE public = 1 AND {LEXICAL_VECTOR_SQL} @@ query
+                ORDER BY ts_rank({LEXICAL_VECTOR_SQL}, query) DESC, id
                 LIMIT ?
             """, (query, limit)).fetchall()]
+
+    def ensure_lexical_index(self):
+        """Explicit migration command; never run DDL during API startup."""
+        with closing(connect_postgres(self.settings.state_database_url)) as db:
+            # CONCURRENTLY must run outside a transaction block.
+            db.autocommit = True
+            self.execute(db, f"CREATE INDEX CONCURRENTLY IF NOT EXISTS {LEXICAL_INDEX_NAME} "
+                         f'ON "{self.schema}".parents USING GIN ({LEXICAL_VECTOR_SQL}) WHERE public = 1')
+            valid = self.execute(db, """
+                SELECT i.indisvalid FROM pg_index i
+                JOIN pg_class c ON c.oid = i.indexrelid
+                JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = ? AND c.relname = ?
+            """, (self.schema, LEXICAL_INDEX_NAME)).fetchone()
+            if not valid or not valid[0]:
+                raise RuntimeError("Lexical index is invalid; inspect and repair it before retrying")

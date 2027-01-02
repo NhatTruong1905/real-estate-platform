@@ -14,10 +14,25 @@ def check_setup(settings: Settings):
         checks.append({"check": name, "status": "ok" if ok else "needs_setup",
                        "action": "" if ok else action})
 
-    add("gemini_profile", settings.llm_provider == "gemini", "Set LLM_PROVIDER=gemini")
-    add("google_api_key", configured(settings.google_llm_api_key or settings.google_api_key) and
-        configured(settings.google_embedding_api_key or settings.google_api_key), "Set GOOGLE_API_KEY or separate GOOGLE_LLM_API_KEY / GOOGLE_EMBEDDING_API_KEY locally")
-    add("gemini_model", configured(settings.llm_model), "Set GEMINI_LLM_MODEL to an ID available in your AI Studio project")
+    add("embedding_config", configured(settings.embedding_api_key) and configured(settings.embedding_model),
+        "Set EMBEDDING_PROVIDER, EMBEDDING_BASE_URL, EMBEDDING_API_KEY and EMBEDDING_MODEL")
+    if settings.llm_provider == "gemini":
+        add("gemini_llm", configured(settings.llm_api_key) and configured(settings.llm_model),
+            "Set LLM_API_KEY and LLM_MODEL for Gemini")
+    else:
+        from src.llm.llm_client import openai_config, structured_output_method
+        try:
+            values = openai_config(settings)
+            structured_output_method(settings)
+            ready = configured(values["api_key"]) and configured(values["model"])
+        except ValueError:
+            ready = False
+        add("openai_compatible_llm", ready,
+            "Set LLM_BASE_URL, LLM_MODEL, LLM_API_KEY and valid optional structured/thinking settings")
+    if settings.rerank_enabled:
+        add("rerank_config", bool(settings.rerank_base_url) and
+            (settings.rerank_provider == "tei" or configured(settings.rerank_model)),
+            "Set RERANK_PROVIDER, RERANK_BASE_URL and RERANK_MODEL")
     add("qdrant_profile", settings.vector_provider == "qdrant", "Set VECTOR_STORE_PROVIDER=qdrant")
     add("backend_source", configured(settings.property_api_token), "Set PROPERTY_API_TOKEN and PROPERTY_API_URL")
     add("live_collection", not settings.collection.endswith("_mock"), "Use a non-mock collection for real properties")
