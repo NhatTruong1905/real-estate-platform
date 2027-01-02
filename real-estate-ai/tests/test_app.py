@@ -51,8 +51,8 @@ def test_api_lifespan_and_health():
             assert response.status_code == 200
             assert response.json() == {"status": "ok"}
             paths = client.get("/openapi.json").json()["paths"]
-            assert "/chat-rag/stream" in paths
-            assert "/chat-rag/v2/stream" in paths
+            assert "/api/chat-rag/stream" in paths
+            assert "/api/chat-rag/v2/stream" in paths
         initialize.assert_called_once()
         close.assert_called_once()
 
