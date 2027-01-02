@@ -1,0 +1,22 @@
+# Standalone production stack; does not use the development Compose overrides.
+name: realestate-ai-production
+services:
+  api:
+    build: .
+    image: realestate-ai:production
+    env_file: .env.production
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8000"
+      AI_RELOAD: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+    init: true
+    restart: unless-stopped
+  worker:
+    build: .
+    image: realestate-ai:production
+    env_file: .env.production
+    command: ["python", "-m", "src.ingestion.worker"]
+    init: true
+    restart: unless-stopped
