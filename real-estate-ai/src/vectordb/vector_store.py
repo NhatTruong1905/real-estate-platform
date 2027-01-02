@@ -40,7 +40,7 @@ class QdrantParentStore:
                 raise ValueError("State belongs to a different collection")
             expected = embedding_contract(self.settings, existing["contract"]["dimension"])
             if existing["contract"] != expected or (contract is not None and contract != expected):
-                raise ValueError("Embedding contract mismatch; use a separate collection AND state file")
+                raise ValueError("Embedding contract mismatch; use a new QDRANT_COLLECTION and QDRANT_STATE_SCHEMA, then re-index")
             contract = expected
         elif not create or contract is None:
             raise ValueError("Index missing; run explicit sync after embedding smoke")

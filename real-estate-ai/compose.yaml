@@ -6,8 +6,9 @@ services:
     image: realestate-ai:local
     env_file: .env
     environment:
-      PROPERTY_API_URL: ${PROPERTY_API_CONTAINER_URL:-http://host.docker.internal:8080/api/internal/ai}
-      RERANK_BASE_URL: ${RERANK_CONTAINER_BASE_URL:-http://host.docker.internal:8001}
+      AI_HOST_ALIAS: host.docker.internal
+      PROPERTY_API_URL: ${PROPERTY_API_CONTAINER_URL:-${PROPERTY_API_URL:-http://127.0.0.1:8080/api/internal/ai}}
+      RERANK_BASE_URL: ${RERANK_CONTAINER_BASE_URL:-${RERANK_BASE_URL:-http://127.0.0.1:8001}}
     ports:
       - "127.0.0.1:8000:8000"
     command: ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
@@ -18,7 +19,8 @@ services:
     image: realestate-ai:local
     env_file: .env
     environment:
-      PROPERTY_API_URL: ${PROPERTY_API_CONTAINER_URL:-http://host.docker.internal:8080/api/internal/ai}
+      AI_HOST_ALIAS: host.docker.internal
+      PROPERTY_API_URL: ${PROPERTY_API_CONTAINER_URL:-${PROPERTY_API_URL:-http://127.0.0.1:8080/api/internal/ai}}
     command: ["python", "-m", "src.ingestion.worker"]
     restart: unless-stopped
   reranker:

@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
+
 def connect_postgres(dsn):
     import pg8000.dbapi
 
@@ -29,11 +30,14 @@ def connect_postgres(dsn):
 class IndexState:
     def __init__(self, settings):
         self.settings = settings
+        self.schema = settings.state_schema
+        if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", self.schema):
+            raise ValueError("Invalid QDRANT_STATE_SCHEMA")
 
     def initialize(self):
         with self.connect() as db:
             self.execute(db, "SELECT pg_advisory_xact_lock(154396231, 0)")
-            self.execute(db, "CREATE SCHEMA IF NOT EXISTS chatbot_index")
+            self.execute(db, f'CREATE SCHEMA IF NOT EXISTS "{self.schema}"')
             self.execute(db, "CREATE TABLE IF NOT EXISTS manifest "
                          "(id INTEGER PRIMARY KEY CHECK(id=1), value TEXT NOT NULL)")
             self.execute(db, "CREATE TABLE IF NOT EXISTS parents "
@@ -44,7 +48,7 @@ class IndexState:
     def connect(self):
         with closing(connect_postgres(self.settings.state_database_url)) as connection:
             try:
-                self.execute(connection, "SET LOCAL search_path TO chatbot_index")
+                self.execute(connection, f'SET LOCAL search_path TO "{self.schema}"')
                 yield connection
                 connection.commit()
             except BaseException:
