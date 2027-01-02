@@ -1,3 +1,12 @@
+"""ASGI entry point and cross-platform local launcher."""
+
+# Dispatch before importing native dependencies: Windows may block their DLLs.
+# Uvicorn imports this module as ``main`` and loads the ASGI app below normally.
+if __name__ == "__main__":
+    from src.cli.serve import main
+
+    raise SystemExit(main())
+
 from contextlib import asynccontextmanager
 import os
 from fastapi import FastAPI
@@ -43,15 +52,5 @@ app.include_router(moderation_router)
 @app.get("/healthz")
 def health():
     return {"status": "ok"}
-
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
-
-
-
-
-
 
 
